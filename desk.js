@@ -16,7 +16,7 @@ const tabs=(labels,value,fn)=>labels.map((x,i)=>btn(x,fn(i),value===i?'selected'
 const metrics=xs=>'<div class="metrics">'+xs.map(([k,v])=>'<div><small>'+k+'</small><strong>'+v+'</strong></div>').join('')+'</div>';
 const levels=['Normal','+5%','+10%','PYQ','Revision'],sections=['Part A','Part B','Full paper','Sectional','PYQ pilots'];
 let db,engine,state,Q,N,sources,view='library',mockType=0,level=0,sub=0,attempt=null,current=null,reviewRows=[],filter=0,focusJ=-1,scope='*',revJ=0,revType=0,auditJ=0,problem=false,noticeTimer,modeFilter='*';
-const storage='mockpromax.v1';
+let storage;
 let conflict=false;
 function toast(msg){$('#toast').textContent=msg;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('#toast').textContent='',3700)}
 function save(){
@@ -27,7 +27,7 @@ function save(){
 function download(v,name){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(v)],{type:'application/json'}));a.download=name+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
 }
-function backup(){download(state,'MockProMax-backup-'+Date.now())}
+function backup(){download(state,'MockProMax-V'+db.version.slice(-1)+'-backup-'+Date.now())}
 function openModal(title,html){
  modal.innerHTML='<div class="row between"><h2>'+title+'</h2>'+btn(ic('close'),'closeModal()','icon','aria-label="Close"')+'</div>'+html;
  if(!modal.open){if(modal.showModal)modal.showModal();else modal.setAttribute('open','')}
@@ -37,6 +37,7 @@ function theme(){document.body.className=(attempt?'exam ':'')+(state[attempt?'ex
 function toggle(){const k=attempt?'examDark':'dark';state[k]=!state[k];save();theme()}
 const themeButton=btn('','toggle()','icon','id="theme" aria-label="Switch theme"');
 function boot(data){
+ storage=data.version==='MP2'?'mockpromax.v2':'mockpromax.v1';
  db=data;engine=createEngine(data);Q=engine.keys;N=engine.names;sources=Object.fromEntries(db.index.map(x=>[x.id,x]));state=engine.clean();
  try{
   const saved=localStorage.getItem(storage);
@@ -51,14 +52,15 @@ async function loadPrivate(file){
   const s=await file.text(),m=s.match(/<script id="pack" type="application\/json">([\s\S]*?)<\/script>/);
   if(!m)throw Error();
   const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(m[1]));
-  if(Array.from(new Uint8Array(h),b=>b.toString(16).padStart(2,'0')).join('')!=='cf2efbe00e4a4fa1d9b34ce0268bb67ae4410c3759079e02362b0e40a1a4aaba')throw Error();
+  const digest=Array.from(new Uint8Array(h),b=>b.toString(16).padStart(2,'0')).join('');
+  if(digest!=='9eaf8209e93ef717348090b6a55219d84a210b898c35b14e6dea41a9090a4140'&&digest!=='cf2efbe00e4a4fa1d9b34ce0268bb67ae4410c3759079e02362b0e40a1a4aaba')throw Error();
   boot(JSON.parse(m[1]))
- }catch(e){toast('Choose the matching original MockProMax.html file, or open it directly.')}
+ }catch(e){toast('Choose the matching original MockProMax HTML file, or open it directly.')}
 }
 function startDesk(){
  const d=JSON.parse($('#pack').textContent);
  if(d.version)return boot(d);
- root.innerHTML=`<div class="welcome">${logo}<div class="hero"><canvas></canvas><div><div class="eyebrow">DSSSB &nbsp; / &nbsp; TGT Mathematics</div><h1>Open your practice desk</h1><p>Choose your private MockProMax.html file. It stays on your device.</p><input type="file" id="packFile" hidden accept=".html" onchange="loadPrivate(this.files[0]);this.value=''">${btn('Choose file '+ic('arrow'),"$('#packFile').click()",'lime')}</div></div><p>For offline use, open the private file directly. Keep using the same browser and location for local records.</p><a href="legacy/index.html">Open the earlier two pilot files</a></div>`;
+ root.innerHTML=`<div class="welcome">${logo}<div class="hero"><canvas></canvas><div><div class="eyebrow">DSSSB &nbsp; / &nbsp; TGT Mathematics</div><h1>Open your practice desk</h1><p>Choose your private MockProMax HTML file. It stays on your device.</p><input type="file" id="packFile" hidden accept=".html" onchange="loadPrivate(this.files[0]);this.value=''">${btn('Choose file '+ic('arrow'),"$('#packFile').click()",'lime')}</div></div><p>For offline use, open the private file directly. Keep using the same browser and location for local records.</p><a href="legacy/index.html">Open the earlier two pilot files</a></div>`;
  art()
 }
 function art(){
@@ -77,7 +79,7 @@ function art(){
 const screens={library:['home','Mock library'],history:['history','Attempts'],analysis:['stats','Analysis'],revision:['book','Revision'],audit:['audit','Paper analysis'],data:['data','Data & backup']};
 function nav(page){
  closeModal();view=page;attempt=null;if(page!=='review'){current=null;reviewRows=[]}expire();window.scrollTo(0,0);
- root.innerHTML=`<div class="shell"><aside>${logo}<div class="examName"><small>DSSSB</small><b>TGT Mathematics</b></div><nav>${Object.entries(screens).map(([k,[i,t]])=>btn(ic(i)+t,"nav('"+k+"')",k===page?'on':'')).join('')}</nav><div class="local">${ic('screen')}<div><b>${problem?'Check storage':'On this device'}</b><small>${problem?'Export a backup':'Local records'}</small></div></div></aside><main><div class="row between top"><h1>${screens[page]?screens[page][1]:'Attempt review'}</h1><div class="row">${btn(ic('down')+' Backup','backup()','quiet backup')}${themeButton}</div></div><div id="page"></div></main></div>`;
+ root.innerHTML=`<div class="shell"><aside>${logo}<div class="examName"><small>DSSSB</small><b>TGT Mathematics · ${db.version==='MP2'?'V2':'V1'}</b></div><nav>${Object.entries(screens).map(([k,[i,t]])=>btn(ic(i)+t,"nav('"+k+"')",k===page?'on':'')).join('')}</nav><div class="local">${ic('screen')}<div><b>${problem?'Check storage':'On this device'}</b><small>${problem?'Export a backup':'Local records'}</small></div></div></aside><main><div class="row between top"><h1>${screens[page]?screens[page][1]:'Attempt review'}</h1><div class="row">${btn(ic('down')+' Backup','backup()','quiet backup')}${themeButton}</div></div><div id="page"></div></main></div>`;
  theme();if(screens[page])({library,history:historyView,analysis,revision,audit,data:dataView})[page]()
 }
 const setPage=s=>$('#page').innerHTML=s;
@@ -229,7 +231,8 @@ function solutions(){
   return `<details class="solution" id="sol${x.i}"><summary><b>Q${x.i+1} · ${esc(q.t)}</b> <span class="${x.score>0?'good':x.score<0?'red':''}">${x.score>0?'Correct':x.score<0?'Wrong':'Skipped'} · ${sec(x.m)}${x.slow?' · Slow':''}</span></summary>
   ${bodyQ(q)}${q.o.map((o,j)=>'<div class="choice '+(j===q.k?'good':x.a===j?'red':'')+'">'+('ABCD'[j])+'. '+esc(o)+(x.a===j?' · Your choice':'')+(j===q.k?' · Correct':'')+'</div>').join('')}
   <div class="explain">${esc(q.e)}</div>
-  <p>${source?'Previous Year Question'+(q.tr?' · translated':'')+' · '+source.shift+' 2025 · PDF '+source.file+' · p. '+source.page+' · Q'+source.num+' · '+source.id:q.origin?'Practice archive · '+q.origin+' · supplied key':'Generated practice'} ${q.hard?' · Stretch':''}</p>
+  ${q.check?'<div class="checkNote"><b>'+esc(q.check)+'</b> · '+esc(methods[q.check])+'</div>':''}
+  <p>${source?'Previous Year Question'+(q.tr?' · translated':q.typed?' · retyped or clarified':'')+' · '+source.shift+' 2025 · PDF '+source.file+' · p. '+source.page+' · Q'+source.num+' · '+source.id:q.origin?'Practice archive · '+q.origin+' · supplied key':'Generated practice'} ${q.hard?' · Stretch':''}</p>
   <p>Target ${q.m}s · ${x.v} visits · ${x.f?'Marked · ':''}${x.c.map(([a,t])=>(a<0?'Cleared':'ABCD'[a])+(t==null?'':' at '+clock(t))).join(' → ')}</p>
   ${current.trial?'':btn(mark?'Saved · remove':'Save for revision',"pin('"+x.ref+"')",'','id="pin'+x.ref+'"')}</details>`
  }).join('')||'<p>No matching questions.</p>'
@@ -268,7 +271,7 @@ function revision(){
  setPage(`<div class="row between">${subjectPicker(revJ,'revJ=+this.value;revision()')}<div class="row pills">${tabs(['Wrong','Slow','Skipped','Saved','Stuck'],revType,i=>'revType='+i+';revision()')}</div></div>`+box(refs.length+' questions',`<p>Based on the latest eligible response per question. Practice up to 20 at a time.</p>${refs.length?btn('Practice '+Math.min(20,refs.length)+' questions','runRevision()','solid')+table(['Topic','Question'],refs.map(k=>[esc(Q[k].t),esc(Q[k].s.slice(0,80))])):'<p>No questions here yet.</p>'}`));
  window.runRevision=()=>{const id='W'+revJ;if(state.active[id])return resume(id);setup(engine.custom(revJ,refs.slice(0,20)).id)}
 }
-function audit(){
+function earlierAudit(){
  const j=auditJ,rows=db.index.filter(x=>x.section===N[j]),shifts=group(rows,x=>x.shift);
  const topic=group(rows,x=>x.topic).sort((a,b)=>b[1].length-a[1].length);
  setPage(`<div class="row between"><h2>November 2025 · 9 shifts</h2>${subjectPicker(j,'auditJ=+this.value;audit()')}</div>
@@ -285,7 +288,7 @@ function dataView(){
  const label=id=>id[0]==='W'?'Review · '+N[+id.slice(1)]:name(engine.get(id));
  const fields=[['active','Unfinished attempts'],['history','Submitted scores and answer details'],['time','Timing details only'],['changes','Answer changes, marks and visit counts'],['weak','Existing entries in automatic revision queues'],['pins','Questions saved for revision'],['seen','Seen-question records']];
  if(scope==='*')fields.push(['theme','Theme settings']);
- setPage(box('Your local records',`<p>Keep using the same browser profile and file location. Clearing browser data can erase records. Export before moving or replacing the app.</p><div class="row">${btn(ic('down')+' Export backup','backup()','solid')}${btn('Restore backup',"$('#restore').click()")}</div>`)+box('Selective reset',`<label>Apply to<select onchange="scope=this.value;dataView()"><option value="*">All mocks</option>${ids.map(id=>'<option value="'+id+'" '+(id===scope?'selected':'')+'>'+label(id)+'</option>').join('')}</select></label><p>Only checked items will be removed. Scores depend on submitted answers. Deleting them also removes their timing and automatic analysis. Extracted sections have separate records.</p>${fields.map(([k,v])=>'<label class="check"><input type="checkbox" name="erase" value="'+k+'">'+v+'</label>').join('')}<div class="row">${btn('Review reset','askReset()','danger')}${btn('Select everything',"document.querySelectorAll('[name=erase]').forEach(el=>el.checked=true)")}</div>`))
+ setPage(box('Your local records',`<p>${db.version==='MP2'?'V2 saves its own attempts. Keep your original HTML to review V1 records. ':''}Keep using the same browser profile and file location. Clearing browser data can erase records. Export before moving or replacing the app.</p><div class="row">${btn(ic('down')+' Export backup','backup()','solid')}${btn('Restore backup',"$('#restore').click()")}</div>`)+box('Selective reset',`<label>Apply to<select onchange="scope=this.value;dataView()"><option value="*">All mocks</option>${ids.map(id=>'<option value="'+id+'" '+(id===scope?'selected':'')+'>'+label(id)+'</option>').join('')}</select></label><p>Only checked items will be removed. Scores depend on submitted answers. Deleting them also removes their timing and automatic analysis. Extracted sections have separate records.</p>${fields.map(([k,v])=>'<label class="check"><input type="checkbox" name="erase" value="'+k+'">'+v+'</label>').join('')}<div class="row">${btn('Review reset','askReset()','danger')}${btn('Select everything',"document.querySelectorAll('[name=erase]').forEach(el=>el.checked=true)")}</div>`))
 }
 function askReset(){
  const selected=Array.from(document.querySelectorAll('[name=erase]:checked'));
@@ -297,7 +300,9 @@ $('#restore').onchange=async function(){
  const file=this.files[0];this.value='';if(!file)return;
  try{
   if(file.size>16000000)throw Error();
-  const next=engine.validate(JSON.parse(await file.text()));
+  const input=JSON.parse(await file.text());
+  if(input&&['MP1','MP2'].includes(input.version)&&input.version!==db.version)return toast('Open the matching V'+input.version.slice(-1)+' HTML to restore this backup.');
+  const next=engine.validate(input);
   openModal('Replace local records?',`<p>Incoming backup · ${next.history.length} attempts · ${Object.keys(next.active).length} unfinished. This replaces the current local records.</p>${btn('Cancel','closeModal()')}${btn('Export current','backup()')}${btn('Restore','','danger')}`);
   $('#modal .danger').onclick=()=>{try{localStorage.setItem(storage,JSON.stringify(next))}catch(e){return toast('Restore failed. Storage unavailable or full.')};conflict=false;problem=false;state=next;scope='*';nav('library');toast('Backup restored.')}
  }catch(e){toast('Could not restore. Choose a valid MockProMax backup.')}
