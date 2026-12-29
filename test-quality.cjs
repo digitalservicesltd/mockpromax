@@ -1,4 +1,4 @@
-// Structural regression checks for the private V2 release. No private fixtures are embedded.
+// Structural regression checks for the private V2 and V3 releases. No private fixtures are embedded.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const read=f=>fs.readFileSync(f,'utf8');
 const html=read(process.argv[2]||'dist/MockProMax.html');
@@ -76,3 +76,38 @@ assert.ok(solved.every(x=>sourceIds.has(x.id)));
 assert.equal(new Set(solved.map(r=>r.shift)).size,9);
 assert.equal(new Set(solved.map(r=>r.section)).size,5);
 console.log('Quality checks passed',seen.size,'distinct items,',sourceIds.size,'source IDs,',solved.length,'worked mathematics PYQs',tally(tests.flat(2),q=>q.check));
+if(data.release===3){
+ const engine=require('./core.js')(data);
+ let referenced=0;
+ for(const q of [...tests.flat(2),...data.pilots.flat()]){
+  assert.ok(q.e.split('\n').filter(s=>s.trim()).length>=2);
+  assert.ok(['E','M','H'].includes(q.difficulty));
+  if(q.refs&&q.refs.length){
+   referenced++;
+   for(const key of q.refs)assert.equal(new URL(data.references[key]).protocol,'https:');
+  }
+ }
+ assert.ok(referenced>0);
+ for(let j=0;j<11;j++)for(let l=0;l<3;l++){
+  const seen=[],used=new Set();
+  for(let i=0;i<110;i++){
+   const batch=engine.fresh(j,l,seen);
+   if(!batch.length){assert.ok(i>0);break}
+   assert.ok(batch.length<=10);
+   const qs=batch.map(k=>engine.keys[k]),non=qs.filter(q=>!q.passage);
+   assert.equal(new Set(non.map(q=>q.family)).size,non.length);
+   if(non.length<qs.length){
+    assert.equal(qs.length-non.length,5);
+    assert.ok(qs.slice(-5).every(q=>q.passage===qs[qs.length-1].passage));
+   }
+   for(const ref of batch){
+    const q=engine.keys[ref];
+    assert.ok(!used.has(q.id));used.add(q.id);
+    assert.equal(q.j,j);
+    assert.equal(Math.floor((Number(ref.split('-')[0])-30)/5),l);
+    seen.push(ref);
+   }
+  }
+ }
+ console.log('V3 steps, difficulty tags, reference URLs and 33 unseen drill pools passed.');
+}

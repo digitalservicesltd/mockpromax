@@ -38,11 +38,48 @@ function createEngine(db) {
   if(!refs.length||refs.some(x=>!keys[x]||keys[x].j!==j))throw Error('Invalid revision set');
   return register('W'+j,'Review · '+names[j],1,4,[refs]);
  }
+ // Draw only from the five independent sectional tests for this level.
+ function fresh(j,level,seen){
+  if(!all.includes(j)||![0,1,2].includes(level))throw Error('Unknown drill');
+  const ids=new Set(),families=new Set(),texts=new Set(),pool=[],passages=[];
+  for(const ref of seen){
+   const q=keys[ref];ids.add(q.id);families.add(q.family);
+   if(q.passage)texts.add(q.passage)
+  }
+  for(let i=0;i<5;i++){
+   const block=bank[30+level*5+i][j],rc=block.filter(ref=>keys[ref].passage);
+   if(rc.length===5&&rc.every(ref=>!ids.has(keys[ref].id)&&!texts.has(keys[ref].passage)))passages.push(rc);
+   for(const ref of block)if(!keys[ref].passage&&!ids.has(keys[ref].id))pool.push(ref)
+  }
+  const reading=passages[0]||[],taken=[],used=new Set(),topics=new Map();
+  while(taken.length+reading.length<10){
+   let best=null,low=Infinity;
+   for(const ref of pool){
+    const q=keys[ref];
+    if(used.has(q.family)||ids.has(q.id))continue;
+    const cost=(families.has(q.family)?20:0)+(topics.get(q.t)||0);
+    if(cost<low){best=ref;low=cost}
+   }
+   if(!best)break;
+   const q=keys[best];taken.push(best);ids.add(q.id);used.add(q.family);
+   topics.set(q.t,(topics.get(q.t)||0)+1)
+  }
+  return taken.concat(reading)
+ }
+
  function begin(p,minutes,locked,trial,now){
   if(!Number.isInteger(minutes)||minutes<1||minutes>240)throw Error('Use 1–240 whole minutes.');
-  return {paper:p.id,uid:now.toString(36),refs:[...p.refs],start:now,deadline:now+minutes*60000,at:now,pos:0,cur:0,locked:!!locked&&p.sections.length>1,trial,rows:p.refs.map((_,i)=>({a:-1,v:i?0:1,m:0,f:false,c:[]}))};
+  return {paper:p.id,uid:now.toString(36),refs:[...p.refs],start:now,deadline:now+minutes*60000,at:now,pos:0,cur:0,locked:!!locked&&p.sections.length>1,trial,rows:p.refs.map((_,i)=>({a:-1,v:i?0:1,m:0,first:0,away:0,f:false,c:[]}))};
  }
- function charge(r,now){const t=Math.max(r.at,Math.min(r.deadline,now));r.rows[r.pos].m+=t-r.at;r.at=t}
+ function charge(r,now){
+  const t=Math.max(r.at,Math.min(r.deadline,now)),dt=t-r.at,x=r.rows[r.pos];
+  x.m+=dt;
+  if(x.first!=null&&x.v===1)x.first+=dt;
+  if(x.away!=null&&r.hidden)x.away+=dt;
+  r.at=t;
+ }
+ function visibility(r,hidden,now){charge(r,now);r.hidden=!!hidden}
+
  function section(r){
   if(r.paper[0]==='W')return [{j:keys[r.refs[0]].j,start:0,end:r.refs.length}];
   return get(r.paper).sections;
@@ -79,16 +116,20 @@ function createEngine(db) {
   if(fields.includes('active'))for(const k in state.active)if(hit(k))delete state.active[k];
   if(fields.includes('history'))state.history=state.history.filter(r=>!hit(r.paper));
   for(const r of state.history.filter(r=>hit(r.paper))){
-   if(fields.includes('time')){for(const x of r.rows){x.m=null;for(const a of x.c)a[1]=null}delete r.at;delete r.start;delete r.deadline}
-   if(fields.includes('changes'))for(const x of r.rows){x.c=[];x.f=false;x.v=0}
+   if(fields.includes('time')){for(const x of r.rows){x.m=null;delete x.first;delete x.away;for(const a of x.c)a[1]=null}delete r.at;delete r.start;delete r.deadline}
+   if(fields.includes('changes'))r.noChanges=true;
+   if(fields.includes('changes'))for(const x of r.rows){x.c=[];x.f=false;x.v=0;delete x.first}
+   if(fields.includes('notes'))for(const x of r.rows){delete x.reason;delete x.note}
    if(fields.includes('weak'))r.hideWeak=true;
   }
   for(const name of ['seen','pins'])if(fields.includes(name))for(const k in state[name])if(hit(k))delete state[name][k];
+  if(id==='*'&&fields.includes('targets'))delete state.targets;
   if(id==='*'&&fields.includes('theme'))state.dark=state.examDark=false;
  }
  function validate(x){
   const fail=()=>{throw Error('Invalid or incompatible backup')};
   if(!x||x.version!==db.version||!Array.isArray(x.history))fail();
+  if(x.targets!=null&&(!Array.isArray(x.targets)||x.targets.length!==2||x.targets.some(t=>!Number.isInteger(t*4)||typeof t!=='number'||t<0||t>100)))fail();
   const validId=id=>typeof id==='string'&&(/^(?:A|B|Full)\d{1,2}(?:\.\d{1,2})?$|^S\d{1,2}_\d{1,2}$|^P[01]$|^W(?:10|[0-9])$/.test(id))&&(id[0]==='W'||!!get(id));
   for(const field of ['active','seen','pins']){
    if(!x[field]||typeof x[field]!=='object'||Array.isArray(x[field]))fail();
@@ -100,18 +141,24 @@ function createEngine(db) {
   }
   const safe=t=>Number.isSafeInteger(t)&&t>=0;
   for(const r of Object.values(x.active).concat(x.history)){
+   if(r.freshLevel!=null&&(r.paper[0]!=='W'||![0,1,2].includes(r.freshLevel)))fail();
+   if([r.minimal,r.noChanges].some(v=>v!=null&&typeof v!=='boolean'))fail();
+   if(r.hidden!=null&&typeof r.hidden!=='boolean')fail();
    if(!validId(r.paper)||!Array.isArray(r.rows)||!r.rows.length||r.rows.length>200||!Array.isArray(r.refs)||r.refs.length!==r.rows.length||r.refs.some(ref=>typeof ref!=='string'||!keys[ref]))fail();
    if(r.paper[0]!=='W'?get(r.paper).refs.join()!==r.refs.join():r.refs.some(ref=>keys[ref].j!==Number(r.paper.slice(1))))fail();
    if(!safe(r.pos)||r.pos>=r.rows.length||!safe(r.cur)||!section(r)[r.cur]||r.pos<section(r)[r.cur].start||r.pos>=section(r)[r.cur].end)fail();
    if(!r.end&&(!safe(r.at)||!safe(r.deadline)||!safe(r.start)||r.start>r.at||r.at>r.deadline))fail();
    if(r.end&&!safe(r.end))fail();
    for(const v of r.rows){
-    if(![-1,0,1,2,3].includes(v.a)||!safe(v.v)||(!safe(v.m)&&!(r.end&&v.m===null))||!Array.isArray(v.c)||v.c.some(a=>!Array.isArray(a)||![-1,0,1,2,3].includes(a[0])||!(safe(a[1])||a[1]===null)))fail()
+    if([v.first,v.away].some(n=>n!=null&&(!safe(n)||v.m==null||n>v.m)))fail();
+    if(v.reason!=null&&(!safe(v.reason)||v.reason>6))fail();
+    if(v.note!=null&&(typeof v.note!=='string'||v.note.length>500))fail();
+    if(typeof v.f!=='boolean'||![-1,0,1,2,3].includes(v.a)||!safe(v.v)||(!safe(v.m)&&!(r.end&&v.m===null))||!Array.isArray(v.c)||v.c.some(a=>!Array.isArray(a)||![-1,0,1,2,3].includes(a[0])||!(safe(a[1])||a[1]===null)))fail()
    }
   }
   if(x.history.some(r=>!r.end))fail();
   return x
  }
- return {keys,names,byQ,get,custom,catalog,begin,go,answer,section,charge,detail,stats,clean,erase,validate}
+ return {keys,names,byQ,get,custom,catalog,fresh,begin,go,answer,section,charge,visibility,detail,stats,clean,erase,validate}
 }
 if(typeof module!=='undefined')module.exports=createEngine;

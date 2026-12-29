@@ -2,6 +2,9 @@
 // Uses the private index only after boot(). No question text is sent anywhere.
 let sourceOnly=false,lens=0, paperShift='', difficulty='', refQuery='', checkFilter='', distribution=0;
 const methods={
+ 'Teaching review':'The teaching decision was checked against the classroom objective and alternatives.',
+ 'Fact review':'The answer and alternatives were checked against a reviewed fact list. Selected entries include reading links.',
+ 'Passage review':'Reviewed against the supplied passage and its keyed answer.',
  'Solved PYQ':'Worked through from the supplied mathematics question and compared with the marked option. Wording and notation may be clarified.',
  'Recalculated':'The displayed inputs were evaluated again with a separate calculation or pattern check.',
  'Enumerated':'The valid arrangements were enumerated to check that the answer is unique.',
@@ -63,7 +66,7 @@ function showIndex(){
  const sourceItemsCached=sourceItems();
  $('#auditBody').innerHTML='<section class="panel"><div class="row between"><h2>Source index · '+esc(N[auditJ])+'</h2>'+btn(ic('down')+' All 1,800 · CSV','indexCSV(false)')+'</div>'+
  '<div class="row tools"><input type="search" class="grow" id="qLookup" placeholder="Search topic, keyword or question ID" aria-label="Find source questions" value="'+esc(refQuery)+'" oninput="refQuery=this.value;renderIndex()">'+selectMenu('All shifts',allShifts(),paperShift,'paperShift=this.value;renderIndex()')+selectMenu('All levels',['E','M','H'],difficulty,'difficulty=this.value;renderIndex()')+btn('Clear','changeLens(1)','quiet')+'</div><label class="check"><input type="checkbox" onchange="sourceOnly=this.checked;renderIndex()" '+(sourceOnly?'checked':'')+'>Only PYQs included in practice · '+db.index.filter(x=>x.section===N[auditJ]&&sourceItemsCached.has(x.id)).length+'</label><div id="lookupResults"></div></section>'+
- box('Source notes','<p>All 1,800 questions have source references. The practice subset includes a readable question and solution. Open the indicated page of your own PDF to read a full question. Q refers to its local number. Position counts from 1 to 200. The displayed key is the marked option in that PDF.</p><p>Topic, micro-topic, prerequisite, difficulty and seconds are study estimates. Check the original when wording or a formula is unclear.</p>'+
+ box('Source notes','<p>All 1,800 questions have source references. The practice subset includes a readable question and solution. The checkbox also includes questions from the two pilots. Open the indicated page of your own PDF to read a full question. Q refers to its local number. Position counts from 1 to 200. The displayed key is the marked option in that PDF.</p><p>Topic, micro-topic, prerequisite, difficulty and seconds are study estimates. Check the original when wording or a formula is unclear.</p>'+
  '<details><summary>Questions excluded from scoring</summary>'+db.index.filter(x=>x.note).map(x=>'<p>'+btn('PDF '+x.file+' · '+x.section+' · Q'+x.num,"sourceCard('"+x.id+"')",'topicLink')+' '+esc(x.note)+'</p>').join('')+'</details>'+
  '<details><summary>Reasoning · earlier archive comparison</summary>'+table(['Shift','PDF page','ID','Archive','PDF','Status'],db.index.filter(x=>x.comparison&&x.comparison!=='Same').map(x=>[x.shift,x.page,x.id,x.old||'—',x.key,esc(x.comparison)]))+'</details>')+
  '<div class="row">'+btn('Export full index · JSON',"download(db.index,'MockProMax-index')")+'</div>';
@@ -84,7 +87,7 @@ function sourceCard(id){
  '<p>Topic · '+esc(r.topic)+'<br>Prerequisite · '+esc(r.pre)+(r.method!==r.micro?'<br>First step · '+esc(r.method):'')+'</p><p>'+r.kind+' · '+r.level+' · estimated '+r.seconds+' seconds</p><small>Question ID '+r.id+'</small>'+
  (r.note?'<div class="checkNote">'+esc(r.note)+'</div>':'')+
  (q?'<hr>'+bodyQ(q)+q.o.map((v,i)=>'<p>'+('ABCD'[i])+'. '+esc(v)+'</p>').join(''):'')+
- '<details><summary>Show PDF mark'+(q?' and solution':'')+'</summary>Option '+r.key+' · '+(r.match==='Visual'?'visually checked':'matched to PDF')+(q?'<div class="explain">'+esc(q.e)+'</div><p>'+esc(methods[q.check])+'</p>':'')+'</details>')
+ '<details><summary>Show PDF mark'+(q?' and solution':'')+'</summary>Option '+r.key+' · '+(r.match==='Visual'?'visually checked':'matched to PDF')+(q?solutionBody(q)+'<p>'+esc(methods[q.check])+'</p>':'')+'</details>')
 }
 function csvText(rows){
  const fields=['shift','file','page','section','num','absolute','id','chapter','topic','micro','pre','method','kind','level','seconds','key','match','note'];
@@ -105,7 +108,7 @@ function checks(){
  table(['Method','All slots',esc(N[auditJ]),'Distinct in section'],freq(all,q=>q.check).map(([k,a])=>{
   const list=arr.filter(q=>q.check===k);
   return [list.length?btn(esc(k),"checkFilter='"+k+"';checks();document.getElementById('checkList').scrollIntoView()",'topicLink'):esc(k),countText(a.length),list.length,unique(list)]
- }))+'<p>Numbers recalculated from the question and constraints checked by enumeration are listed separately from source keys and rule checks. Factual pairs, vocabulary and supplied keys still need independent review.</p>')+
+ }))+'<p>Numbers recalculated from the question and constraints checked by enumeration are listed separately from source keys and rule checks. Review labels describe the check performed. A marked PDF choice can differ from the final official key.</p>')+
  box('Find questions · '+esc(N[auditJ]),'<div class="row tools">'+selectMenu('All methods',freq(arr,q=>q.check).map(([k])=>k),checkFilter,'checkFilter=this.value;checks()')+'<small>Answers stay hidden until you submit a test.</small></div><div id="checkList"></div>')+
  box('Repeat counting','<p>Identity uses the prompt, answer, passage and chart. Spelling and odd-group tasks also use the option set. Changing only the option order counts as a repeat. The same method can appear with different numbers or wording.</p><p>Each practice set has distinct questions. Some PYQs and archive passages return in other sets. The +5% and +10% labels refer to the share of stretch questions, not measured difficulty. D5 and Teaching share their allocation.</p>');
  const list=[];
