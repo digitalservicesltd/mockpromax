@@ -53,7 +53,7 @@ async function loadPrivate(file){
   if(!m)throw Error();
   const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(m[1]));
   const digest=Array.from(new Uint8Array(h),b=>b.toString(16).padStart(2,'0')).join('');
-  if(digest!=='dc0d04415314b03a6c4e59765daf58d3d43ac99d8a1dc9d16ef6b1d02a83cd9f'&&digest!=='9eaf8209e93ef717348090b6a55219d84a210b898c35b14e6dea41a9090a4140'&&digest!=='cf2efbe00e4a4fa1d9b34ce0268bb67ae4410c3759079e02362b0e40a1a4aaba')throw Error();
+  if(digest!=='53e35b7f49e6eeba597292049ccdd5a7d88eea6dba3c6ff5e35c9c4de2943fd9'&&digest!=='dc0d04415314b03a6c4e59765daf58d3d43ac99d8a1dc9d16ef6b1d02a83cd9f'&&digest!=='9eaf8209e93ef717348090b6a55219d84a210b898c35b14e6dea41a9090a4140'&&digest!=='cf2efbe00e4a4fa1d9b34ce0268bb67ae4410c3759079e02362b0e40a1a4aaba')throw Error();
   boot(JSON.parse(m[1]))
  }catch(e){toast('Choose the matching original MockProMax HTML file, or open it directly.')}
 }
@@ -79,19 +79,19 @@ function art(){
 const screens={library:['home','Mock library'],history:['history','Attempts'],analysis:['stats','Analysis'],revision:['book','Revision'],audit:['audit','Paper analysis'],data:['data','Data & backup']};
 function nav(page){
  closeModal();view=page;attempt=null;document.documentElement.style.removeProperty('--questionSize');if(page!=='review'){current=null;reviewRows=[]}expire();window.scrollTo(0,0);
- root.innerHTML=`<div class="shell"><aside>${logo}<div class="examName"><small>DSSSB</small><b>TGT Mathematics · ${db.release===3?'V3':db.version==='MP2'?'V2':'V1'}</b></div><nav>${Object.entries(screens).map(([k,[i,t]])=>btn(ic(i)+t,"nav('"+k+"')",k===page?'on':'')).join('')}</nav><div class="local">${ic('screen')}<div><b>${problem?'Check storage':'On this device'}</b><small>${problem?'Export a backup':'Local records'}</small></div></div></aside><main><div class="row between top"><h1>${screens[page]?screens[page][1]:'Attempt review'}</h1><div class="row">${btn(ic('down')+' Backup','backup()','quiet backup')}${themeButton}</div></div><div id="page"></div></main></div>`;
+ root.innerHTML=`<div class="shell"><aside>${logo}<div class="examName"><small>DSSSB</small><b>TGT Mathematics · ${db.release>=3?'V'+db.release:db.version==='MP2'?'V2':'V1'}</b></div><nav>${Object.entries(screens).map(([k,[i,t]])=>btn(ic(i)+t,"nav('"+k+"')",k===page?'on':'')).join('')}</nav><div class="local">${ic('screen')}<div><b>${problem?'Check storage':'On this device'}</b><small>${problem?'Export a backup':'Local records'}</small></div></div></aside><main><div class="row between top"><h1>${screens[page]?screens[page][1]:'Attempt review'}</h1><div class="row">${btn(ic('down')+' Backup','backup()','quiet backup')}${themeButton}</div></div><div id="page"></div></main></div>`;
  theme();if(screens[page])({library,history:historyView,analysis,revision,audit,data:dataView})[page]()
 }
 const setPage=s=>$('#page').innerHTML=s;
 const name=p=>p.label+(p.level<3?' · '+levels[p.level]+' '+pad(p.number):'');
-const paperFor=r=>r.paper[0]==='W'?{label:r.freshLevel!=null?'Unseen drill · '+N[+r.paper.slice(1)]+' · '+levels[r.freshLevel]:'Review · '+N[+r.paper.slice(1)],level:4,refs:r.refs}:engine.get(r.paper);
+const paperFor=r=>r.paper[0]==='W'?{label:r.freshLevel!=null?(r.topicDrill?'Topic drill':'Unseen drill')+' · '+N[+r.paper.slice(1)]+' · '+levels[r.freshLevel]:'Review · '+N[+r.paper.slice(1)],level:4,refs:r.refs}:engine.get(r.paper);
 const subjectPicker=(j,fn)=>`<select aria-label="Subject" onchange="${fn}">${N.map((x,i)=>`<option value="${i}" ${j===i?'selected':''}>${i<5?'A':'B'} · ${x}</option>`).join('')}</select>`;
 function seenSet(){return new Set(Object.values(state.seen).flat().map(ref=>Q[ref].id))}
 function resumes(){
  return Object.values(state.active).map(r=>`<div class="banner row between"><div><b>${name(paperFor(r))}</b> · ${r.rows.filter(x=>x.a>=0).length}/${r.rows.length} answered <small>Ends ${date(r.deadline)}</small></div>${btn('Resume '+ic('arrow'),"resume('"+r.paper+"')",'solid')}</div>`).join('')
 }
 function freshBanner(){
- if(db.release!==3||mockType!==3)return '';
+ if(!(db.release>=3)||mockType!==3)return '';
  const refs=engine.fresh(sub,level,Object.values(state.seen).flat()),id='W'+sub;
  if(!refs.length)return '<p class="note">No fresh set available at this level. Try a different level or use a fixed mock.</p>';
  const intro=state.active[id]?'Finish your open practice in this section to start an unseen drill.':
@@ -135,6 +135,7 @@ function begin(id){
  if(!trial&&conflict){closeModal();return toast('Reload before starting another saved attempt.')};if(!trial&&state.active[id])return resume(id);
  try{attempt=engine.begin(engine.get(id),Number($('#minutes').value),$('#lock')&&$('#lock').checked,trial,Date.now())}catch(e){$('#minutes').setCustomValidity(e.message);$('#minutes').reportValidity();$('#minutes').oninput=()=>$('#minutes').setCustomValidity('');return}
  if(engine.get(id).freshLevel!=null)attempt.freshLevel=engine.get(id).freshLevel;
+ if(engine.get(id).topicDrill)attempt.topicDrill=true;
  zoomIndex=1;strictPanel=$('#minimalTimer').checked;attempt.minimal=strictPanel;if(!trial)state.active[id]=attempt;closeModal();persist();show()
 }
 function resume(id){
@@ -224,7 +225,7 @@ function review(r){
  ${s.time==null?'':box('Time by question',`<p>Green = right · Red = wrong · Grey = skipped. Select a bar to open its solution.</p><div class="scroll"><div class="bars" style="min-width:${xs.length*30}px">${xs.map(x=>btn('<i style="height:'+Math.max(4,x.m*112/Math.max(1,slow.m))+'px"></i>'+(x.i+1),'jump('+x.i+')',x.score>0?'good':x.score<0?'red':'','title="'+sec(x.m)+'"')).join('')}</div></div><p>Longest total on Q${slow.i+1} · ${sec(slow.m)} &nbsp; | &nbsp; Wrong or skipped · ${clock(sum(lost,x=>x.m))}</p>`)}
  <div class="panel"><div class="row between"><h2>Where you got stuck</h2>${btn('Review '+xs.filter(stuck).length,"clearFocus();filter=7;$('#filter').value='7';solutions();$('#filter').scrollIntoView()")}</div><p>Flagged after 3 visits, 3 choices, 1.5× the time target, or a slow wrong or skipped response.</p><div class="row">${xs.filter(stuck).sort((a,b)=>b.m-a.m).slice(0,8).map(x=>btn('Q'+(x.i+1)+' · '+sec(x.m),'jump('+x.i+')')).join('')||'No flags on this attempt.'}</div></div>
  <div class="panel"><h2>Section breakdown</h2>${byTopic(xs,true)}<p>First to final choice · ${xs.filter(x=>x.won).length} wrong → right · ${xs.filter(x=>x.lost).length} right → wrong</p><details><summary>Topic breakdown</summary>${byTopic(xs)}</details></div>
- <div class="row between"><h2>Solutions</h2><div class="row">${sectionFilter(xs)}<select aria-label="Review filter" id="filter" onchange="filter=+this.value;solutions()">${['All','Incorrect','Skipped','Over target','Marked','Changed','Previous year','Stuck','Right → wrong','With notes','Unvisited'].map((x,i)=>'<option value="'+i+'">'+x+'</option>').join('')}</select></div></div><p class="note">Targets are practice estimates. Time includes revisits and time away.</p><div id="solutions"></div>`)
+ <div class="row between"><h2>Solutions</h2><div class="row">${sectionFilter(xs)}<select aria-label="Review filter" id="filter" onchange="filter=+this.value;solutions()">${['All','Incorrect','Skipped','Over target','Marked','Changed','Previous year','Stuck','Right → wrong','With notes','Unvisited','Check key','Answer notes'].map((x,i)=>'<option value="'+i+'">'+x+'</option>').join('')}</select></div></div><p class="note">Targets are practice estimates. Time includes revisits and time away.</p><div id="solutions"></div>`)
  solutions()
 }
 function jump(i){focusJ=-1;if($('#answerSection'))$('#answerSection').value='-1';filter=0;$('#filter').value='0';solutions();let el=$('#sol'+i);el.open=true;el.scrollIntoView({block:'start'})}
@@ -233,13 +234,13 @@ function pin(ref){
  if(i>=0)arr.splice(i,1);else arr.push(ref);save();$('#pin'+ref).textContent=i>=0?'Save for revision':'Saved · remove'
 }
 function solutions(){
- $('#solutions').innerHTML=reviewRows.filter(x=>(focusJ<0||x.q.j===focusJ)&&[true,x.score<0,x.a<0,x.slow,x.f,x.c.length>1,x.q.source,stuck(x),x.lost,x.reason||x.note,!current.noChanges&&x.v===0&&x.m===0&&x.a<0][filter]).map(x=>{
+ $('#solutions').innerHTML=reviewRows.filter(x=>(focusJ<0||x.q.j===focusJ)&&[true,x.score<0,x.a<0,x.slow,x.f,x.c.length>1,x.q.source,stuck(x),x.lost,x.reason||x.note,!current.noChanges&&x.v===0&&x.m===0&&x.a<0,x.reason===6,!!x.q.advice][filter]).map(x=>{
   const q=x.q,source=sources[q.source],mark=(state.pins[current.paper]||[]).includes(x.ref);
   return `<details class="solution" id="sol${x.i}"><summary><b>Q${x.i+1} · ${esc(q.t)}</b> <span class="${x.score>0?'good':x.score<0?'red':''}">${x.score>0?'Correct':x.score<0?'Wrong':'Skipped'} · ${sec(x.m)}${x.slow?' · Slow':''}</span></summary>
   ${bodyQ(q)}${q.o.map((o,j)=>'<div class="choice '+(j===q.k?'good':x.a===j?'red':'')+'">'+('ABCD'[j])+'. '+mathText(o)+(x.a===j?' · Your choice':'')+(j===q.k?' · Correct':'')+'</div>').join('')}
   <div class="runTimes">First visit · ${sec(x.first)} &nbsp; Returns · ${sec(eventsFor(x).revisit)} &nbsp; Away · ${sec(x.away)} &nbsp; Δ marks · ${x.c.length?signed(eventsFor(x).delta):'—'}</div>
   ${solutionBody(q,x)}${mistakeNote(x)}
-  ${q.check?'<div class="checkNote"><b>'+esc(q.check)+'</b> · '+esc(methods[q.check])+'</div>':''}
+  ${q.check&&!q.audit?'<div class="checkNote"><b>'+esc(q.check)+'</b> · '+esc(methods[q.check])+'</div>':''}
   <p>${source?'Previous Year Question'+(q.tr?' · translated':q.typed?' · retyped or clarified':'')+' · '+source.shift+' 2025 · PDF '+source.file+' · p. '+source.page+' · Q'+source.num+' · '+source.id:q.origin?'Practice archive · '+q.origin+' · supplied key':'Generated practice'} ${q.hard?' · Stretch':''}</p>
   <p>Target ${q.m}s · ${current.noChanges?"—":x.v} visits · ${x.f?'Marked · ':''}${x.c.map(([a,t])=>(a<0?'Cleared':'ABCD'[a])+(t==null?'':' at '+clock(t))).join(' → ')}</p>
   ${current.trial?'':btn(mark?'Saved · remove':'Save for revision',"pin('"+x.ref+"')",'','id="pin'+x.ref+'"')}</details>`
@@ -297,7 +298,7 @@ function dataView(){
  const label=id=>id[0]==='W'?'Review · '+N[+id.slice(1)]:name(engine.get(id));
  const fields=[['active','Unfinished attempts'],['history','Submitted scores and answer details'],['time','Timing details only'],['changes','Answer changes, marks and visit counts'],['notes','Mistake labels and notes'],['weak','Existing entries in automatic revision queues'],['pins','Questions saved for revision'],['seen','Seen-question records']];
  if(scope==='*')fields.push(['theme','Theme settings'],['targets','Personal score targets']);
- setPage(box('Your local records',`<p>${db.version==='MP2'?'V2 and V3 backups are compatible. Use the original file to review V1 records. ':''}Keep using the same browser profile and file location. Clearing browser data can erase records. Export before moving or replacing the app.</p><div class="row">${btn(ic('down')+' Export backup','backup()','solid')}${btn('Restore backup',"$('#restore').click()")}</div>`)+box('Selective reset',`<label>Apply to<select onchange="scope=this.value;dataView()"><option value="*">All mocks</option>${ids.map(id=>'<option value="'+id+'" '+(id===scope?'selected':'')+'>'+label(id)+'</option>').join('')}</select></label><p>Only checked items will be removed. Scores depend on submitted answers. Deleting them also removes their timing and automatic analysis. Extracted sections have separate records.</p>${fields.map(([k,v])=>'<label class="check"><input type="checkbox" name="erase" value="'+k+'">'+v+'</label>').join('')}<div class="row">${btn('Review reset','askReset()','danger')}${btn('Select everything',"document.querySelectorAll('[name=erase]').forEach(el=>el.checked=true)")}</div>`))
+ setPage(box('Your local records',`<p>${db.version==='MP2'?'V2 and V3 backups can be imported into V4. Keep a backup from the original version. Use the original file to review V1 records. ':''}Keep using the same browser profile and file location. Clearing browser data can erase records. Export before moving or replacing the app.</p><div class="row">${btn(ic('down')+' Export backup','backup()','solid')}${btn('Restore backup',"$('#restore').click()")}</div>`)+box('Selective reset',`<label>Apply to<select onchange="scope=this.value;dataView()"><option value="*">All mocks</option>${ids.map(id=>'<option value="'+id+'" '+(id===scope?'selected':'')+'>'+label(id)+'</option>').join('')}</select></label><p>Only checked items will be removed. Scores depend on submitted answers. Deleting them also removes their timing and automatic analysis. Extracted sections have separate records.</p>${fields.map(([k,v])=>'<label class="check"><input type="checkbox" name="erase" value="'+k+'">'+v+'</label>').join('')}<div class="row">${btn('Review reset','askReset()','danger')}${btn('Select everything',"document.querySelectorAll('[name=erase]').forEach(el=>el.checked=true)")}</div>`))
 }
 function askReset(){
  const selected=Array.from(document.querySelectorAll('[name=erase]:checked'));

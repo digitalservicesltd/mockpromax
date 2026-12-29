@@ -104,7 +104,7 @@ function indexCSV(current){
 function checks(){
  const all=db.tests.flat(2),arr=db.tests.flatMap(p=>p[auditJ]),unique=qs=>new Set(qs.map(x=>x.id)).size;
  $('#auditBody').innerHTML=metrics([['All mock slots',countText(all.length)],['Distinct items',countText(unique(all))],['Repeat slots',countText(all.length-unique(all))],['Distinct PYQs',unique(all.filter(x=>x.source))]])+
- box('How answers were checked','<p>Counts include the 210 mocks. The two additional pilots are excluded. Select a method to see where it occurs in '+esc(N[auditJ])+'.</p>'+
+ coveragePanel(all,arr)+box('Initial checks','<p>Counts include the 210 mocks. The two additional pilots are excluded. Select a method to see where it occurs in '+esc(N[auditJ])+'.</p>'+
  table(['Method','All slots',esc(N[auditJ]),'Distinct in section'],freq(all,q=>q.check).map(([k,a])=>{
   const list=arr.filter(q=>q.check===k);
   return [list.length?btn(esc(k),"checkFilter='"+k+"';checks();document.getElementById('checkList').scrollIntoView()",'topicLink'):esc(k),countText(a.length),list.length,unique(list)]
@@ -115,7 +115,7 @@ function checks(){
  db.tests.forEach((p,n)=>p[auditJ].forEach((q,i)=>{
   if(checkFilter&&q.check!==checkFilter)return;
   const id=n<15?(auditJ<5?'A':'B')+n:n<30?'Full'+(n-15):'S'+auditJ+'_'+(n-30);
-  list.push([name(engine.get(id)),i+1,esc(q.t),q.check,q.source||'—'])
+  list.push([name(engine.get(id)),i+1,esc(q.t),q.check,q.audit||'—',q.source||'—'])
  }));
- $('#checkList').innerHTML=(checkFilter?'<p>'+esc(methods[checkFilter])+'</p>':'')+'<div class="matrix">'+table(['Set','Section Q','Topic','Method','Source ID'],list)+'</div>'
+ $('#checkList').innerHTML=(checkFilter?'<p>'+esc(methods[checkFilter])+'</p>':'')+'<div class="matrix">'+table(['Set','Section Q','Topic','Initial','Review','Source ID'],list)+'</div>'
 }

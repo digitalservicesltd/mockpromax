@@ -1,4 +1,4 @@
-// Structural regression checks for the private V2 and V3 releases. No private fixtures are embedded.
+// Structural regression checks for the private V2–V4 releases. No private fixtures are embedded.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const read=f=>fs.readFileSync(f,'utf8');
 const html=read(process.argv[2]||'dist/MockProMax.html');
@@ -76,7 +76,7 @@ assert.ok(solved.every(x=>sourceIds.has(x.id)));
 assert.equal(new Set(solved.map(r=>r.shift)).size,9);
 assert.equal(new Set(solved.map(r=>r.section)).size,5);
 console.log('Quality checks passed',seen.size,'distinct items,',sourceIds.size,'source IDs,',solved.length,'worked mathematics PYQs',tally(tests.flat(2),q=>q.check));
-if(data.release===3){
+if(data.release>=3){
  const engine=require('./core.js')(data);
  let referenced=0;
  for(const q of [...tests.flat(2),...data.pilots.flat()]){
@@ -109,5 +109,62 @@ if(data.release===3){
    }
   }
  }
- console.log('V3 steps, difficulty tags, reference URLs and 33 unseen drill pools passed.');
+ console.log('Checked steps, difficulty tags, reference URLs and 33 unseen drill pools passed.');
+}
+if(data.release===4){
+ const engine=require('./core.js')(data),checks=vm.runInNewContext(read('validation.js')+'\n;auditDescriptions');
+ const all=tests.flat(2).concat(data.pilots.flat());
+ for(const q of all){
+  assert.ok(checks[q.audit]);
+  if(q.passage)assert.ok(q.evidence.length&&q.evidence.every(s=>s&&q.passage.includes(s)));
+  if(q.prior){
+   assert.ok(Object.keys(q.prior).every(k=>['s','o','e','family'].includes(k)));
+   if(q.prior.o)assert.equal(q.prior.o.length,4);
+  }
+  if(q.check==='Order checked'){
+   const labels=Object.fromEntries(q.s.split('\n').slice(1).map(x=>[x[0],x.slice(3)]));
+   const solutions=q.o.filter(o=>o.split('').map(c=>labels[c]).join(' ')===q.e.split('\n').at(-1));
+   assert.deepEqual(solutions,[q.o[q.k]]);
+  }
+ }
+ for(let j=0;j<11;j++)for(let level=0;level<3;level++){
+  const topics=new Set(tests.slice(30+5*level,35+5*level).flatMap(p=>p[j]).map(q=>q.t));
+  for(const topic of topics){
+   const refs=engine.fresh(j,level,[],topic);
+   assert.ok(refs.length>0&&refs.length<=10);
+   const again=engine.fresh(j,level,refs,topic);
+   const taken=new Set(refs.map(ref=>engine.keys[ref].id));
+   assert.ok(again.every(ref=>!taken.has(engine.keys[ref].id)));
+   for(const ref of refs.concat(again)){
+    const q=engine.keys[ref];
+    assert.equal(q.j,j);assert.equal(q.t,topic);
+   }
+  }
+ }
+ for(let offset=0;offset<45;offset+=5)for(const j of [3,4]){
+  const order=tests.slice(offset,offset+5).flatMap(p=>p[j]).filter(q=>q.check==='Order checked');
+  assert.equal(new Set(order.map(q=>q.family)).size,order.length);
+ }
+ console.log('V4 review methods, evidence, topic drills, paragraph order and story rotation passed.');
+ if(process.argv[3]){
+  const before=JSON.parse(read(process.argv[3]).split('id="pack" type="application/json">')[1].split('</script>')[0]);
+  assert.equal(before.release,3);
+  const prev=require('./core.js')(before);
+  const state=engine.clean();
+  let n=0;
+  for(const paper of Object.values(prev.catalog)){
+   const old=prev.begin(paper,120,false,false,100000);
+   delete old.edition;
+   for(const [i,ref]of paper.refs.entries()){
+    const prior=prev.keys[ref],q=engine.item(old,i);
+    assert.equal(q.id,prior.id);assert.equal(q.k,prior.k);
+    assert.equal(q.s,prior.s);assert.deepEqual(q.o,prior.o);
+    old.rows[i].a=(i%5)-1;n++;
+   }
+   old.end=old.at;state.history.push(old);
+   assert.deepEqual(engine.stats(engine.detail(old)),prev.stats(prev.detail(old)));
+  }
+  engine.validate(JSON.parse(JSON.stringify(state)));
+  assert.equal(n,9040);console.log('All 9,040 V3 positions, option lists and mixed scores preserved.');
+ }
 }

@@ -36,7 +36,7 @@ function updateClocks(r,now){
 function shortName(j){return ['Reasoning','General Awareness','Numerical Ability','English','Hindi','D1','D2','D3','D4','D5','Teaching'][j]}
 function show(){
  if(!guard())return;
- const r=attempt,x=r.rows[r.pos],q=Q[r.refs[r.pos]],ss=engine.section(r),s=ss[r.cur],last=r.pos===s.end-1,end=r.pos===r.rows.length-1;
+ const r=attempt,x=r.rows[r.pos],q=engine.item(r,r.pos),ss=engine.section(r),s=ss[r.cur],last=r.pos===s.end-1,end=r.pos===r.rows.length-1;
  const row=ss.map((g,k)=>btn((k<r.cur&&r.locked?ic('lock'):'')+shortName(g.j),'switchSection('+k+')',k===r.cur?'on':'','title="'+esc(N[g.j])+'" '+(r.locked&&(k<r.cur||k>r.cur+1)?'disabled':''))).join('');
  const group=r.refs.map((ref,i)=>q.passage&&Q[ref].passage===q.passage?i+1:0).filter(Boolean);
  const range=group.length>1&&group[group.length-1]===group[0]+group.length-1?'Q'+group[0]+'–'+group[group.length-1]:'Q'+(r.pos+1);

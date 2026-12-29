@@ -39,7 +39,7 @@ function createEngine(db) {
   return register('W'+j,'Review · '+names[j],1,4,[refs]);
  }
  // Draw only from the five independent sectional tests for this level.
- function fresh(j,level,seen){
+ function fresh(j,level,seen,topic=null){
   if(!all.includes(j)||![0,1,2].includes(level))throw Error('Unknown drill');
   const ids=new Set(),families=new Set(),texts=new Set(),pool=[],passages=[];
   for(const ref of seen){
@@ -47,7 +47,7 @@ function createEngine(db) {
    if(q.passage)texts.add(q.passage)
   }
   for(let i=0;i<5;i++){
-   const block=bank[30+level*5+i][j],rc=block.filter(ref=>keys[ref].passage);
+   const block=bank[30+level*5+i][j].filter(ref=>topic==null||keys[ref].t===topic),rc=block.filter(ref=>keys[ref].passage);
    if(rc.length===5&&rc.every(ref=>!ids.has(keys[ref].id)&&!texts.has(keys[ref].passage)))passages.push(rc);
    for(const ref of block)if(!keys[ref].passage&&!ids.has(keys[ref].id))pool.push(ref)
   }
@@ -69,7 +69,7 @@ function createEngine(db) {
 
  function begin(p,minutes,locked,trial,now){
   if(!Number.isInteger(minutes)||minutes<1||minutes>240)throw Error('Use 1–240 whole minutes.');
-  return {paper:p.id,uid:now.toString(36),refs:[...p.refs],start:now,deadline:now+minutes*60000,at:now,pos:0,cur:0,locked:!!locked&&p.sections.length>1,trial,rows:p.refs.map((_,i)=>({a:-1,v:i?0:1,m:0,first:0,away:0,f:false,c:[]}))};
+  return {paper:p.id,edition:db.release||0,uid:now.toString(36),refs:[...p.refs],start:now,deadline:now+minutes*60000,at:now,pos:0,cur:0,locked:!!locked&&p.sections.length>1,trial,rows:p.refs.map((_,i)=>({a:-1,v:i?0:1,m:0,first:0,away:0,f:false,c:[]}))};
  }
  function charge(r,now){
   const t=Math.max(r.at,Math.min(r.deadline,now)),dt=t-r.at,x=r.rows[r.pos];
@@ -98,9 +98,14 @@ function createEngine(db) {
   if(x.a!==a){x.a=a;x.c.push([a,now-r.start])}
   return true
  }
+ function item(r,i){
+  const q=keys[r.refs[i]];
+  if(!q.prior||r.edition>=4)return q;
+  return {...q,...q.prior,earlier:true}
+ }
  function detail(r){
   return r.refs.map((ref,i)=>{
-   const q=keys[ref],x=r.rows[i],a=x.a,score=a===-1?0:a===q.k?1:-.25;
+   const q=item(r,i),x=r.rows[i],a=x.a,score=a===-1?0:a===q.k?1:-.25;
    const first=(x.c||[]).find(v=>v[0]>=0);
    return {...x,q,i,ref,score,slow:x.m!=null&&x.m>q.m*1000,lost:first&&first[0]===q.k&&score<0,won:first&&first[0]!==q.k&&score===1};
   })
@@ -141,6 +146,8 @@ function createEngine(db) {
   }
   const safe=t=>Number.isSafeInteger(t)&&t>=0;
   for(const r of Object.values(x.active).concat(x.history)){
+   if(r.edition!=null&&(!safe(r.edition)||r.edition>4))fail();
+   if(r.topicDrill!=null&&(r.topicDrill!==true||r.freshLevel==null))fail();
    if(r.freshLevel!=null&&(r.paper[0]!=='W'||![0,1,2].includes(r.freshLevel)))fail();
    if([r.minimal,r.noChanges].some(v=>v!=null&&typeof v!=='boolean'))fail();
    if(r.hidden!=null&&typeof r.hidden!=='boolean')fail();
@@ -159,6 +166,6 @@ function createEngine(db) {
   if(x.history.some(r=>!r.end))fail();
   return x
  }
- return {keys,names,byQ,get,custom,catalog,fresh,begin,go,answer,section,charge,visibility,detail,stats,clean,erase,validate}
+ return {keys,names,byQ,get,item,custom,catalog,fresh,begin,go,answer,section,charge,visibility,detail,stats,clean,erase,validate}
 }
 if(typeof module!=='undefined')module.exports=createEngine;

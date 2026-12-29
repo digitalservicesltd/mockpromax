@@ -26,6 +26,7 @@ function solutionBody(q,x){
  <small>${q.difficulty?({E:'Easy',M:'Moderate',H:'Hard'}[q.difficulty]+' · '):''}${q.m}s target</small></div>
  <ol>${steps.map(s=>'<li>'+mathText(s)+'</li>').join('')}</ol>
  <div class="answerKey"><b>${hindi?'उत्तर':'Answer'} · ${'ABCD'[q.k]}</b> ${mathText(q.o[q.k])}</div>
+ ${auditDetail(q)}
  ${urls.length?'<div class="row refLinks">'+urls.map(url=>'<a rel="noreferrer noopener" target="_blank" href="'+esc(url)+'">'+esc(new URL(url).hostname.replace(/^www\./,''))+' ↗</a>').join('')+'</div>':''}</div>`
 }
 function mistakeNote(x){
@@ -146,7 +147,7 @@ function overallReport(xs,runs){
  for(const r of runs)if(!r.hideWeak)for(const x of engine.detail(r))if(!seen.has(x.q.id)){seen.add(x.q.id);recent.push(x)}
  const pool=group(recent.filter(x=>x.score<0||(x.slow&&x.v>0)||x.reason),x=>N[x.q.j]+' · '+x.q.t).map(([topic,a])=>({topic,a,n:a.filter(x=>x.score<0).length,loss:sum(a,x=>x.score<0?1.25:0),excess:sum(a,x=>eventsFor(x).excess||0)}));
  reviewBuckets=pool.sort((x,y)=>y.n-x.n||y.excess-x.excess).slice(0,8);
- return output+box('Priority practice',reviewBuckets.length?table(['Topic','Wrong','Over target','Questions',''],reviewBuckets.map(({topic,a,n,excess},i)=>[esc(topic),n,a.some(x=>x.m!=null)?clock(excess):'—',a.length,btn('Retry','retryTopic('+i+')','open')]))+'<p>Uses the latest eligible response to each item in these results. Wrong answers rank first, followed by time above target. Each retry uses up to 20 questions in one section.</p>':'<p>No wrong, slow or labelled items in the selected attempts.</p>')+
+ return output+box('Priority practice',reviewBuckets.length?table(['Topic','Wrong','Over target','Questions',''],reviewBuckets.map(({topic,a,n,excess},i)=>[esc(topic),n,a.some(x=>x.m!=null)?clock(excess):'—',a.length,'<div class="row inlinePractice">'+btn('Retry','retryTopic('+i+')','open')+drillAction(a,i)+'</div>']))+'<p>Uses the latest eligible response to each item in these results. Wrong answers rank first, followed by time above target. Retry repeats up to 20 items in this section. New questions uses unseen items on the same topic when available.</p>':'<p>No wrong, slow or labelled items in the selected attempts.</p>')+
  (errors.length?box('Mistake log',table(['Reason','Items','Wrong','Time'],group(errors,x=>causes[x.reason||0]).map(([k,a])=>[k,a.length,a.filter(x=>x.score<0).length,clock(engine.stats(a).time)]))+'<details><summary>Read notes</summary>'+runs.map(r=>engine.detail(r).filter(x=>x.note).map(x=>'<p>'+btn(name(paperFor(r))+' · Q'+(x.i+1),'review(state.history['+state.history.indexOf(r)+']);jump('+x.i+')','questionLink')+' '+esc(x.note)+'</p>').join('')).join('')+'</details>'):'')
 }
 function retryTopic(i){
