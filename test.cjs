@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
-const html=fs.readFileSync('dist/Last-Nail-Reasoning.html','utf8'),bank=html.split('application/json">')[1].split('</script>')[0];
+const html=fs.readFileSync(process.argv[2]||'dist/Last-Nail-Reasoning.html','utf8'),bank=html.split('application/json">')[1].split('</script>')[0];
 const app=html.split('<script>')[1].split('</script>')[0];
 const state={},elements={};
 let now=Date.now();
@@ -12,8 +12,17 @@ function run(){
 }
 let js=run();
 assert.match(el('main').innerHTML,/Practice desk/);
-js('audit()');assert.match(el('main').innerHTML,/48 answer differences/);
-js('home();start()');now+=3000;js('choose(1);choose(2);mark()');now+=2000;js('choose(1);go(2);go(1)');
+const subject=js('subject');
+assert.ok(el('main').innerHTML.includes(subject));
+assert.equal(js('storageKey'),subject==='Reasoning'?'last-nail.reasoning.2025.v1':'last-nail.maths.2025.v1');
+if(subject==='Numerical Ability'){
+ const chart=js('promptBody(qs.find(q=>q.chart))');
+ assert.match(chart,/role="img"/);
+ assert.equal((chart.match(/<rect/g)||[]).length,12);
+ assert.doesNotMatch(chart,/NaN|undefined/);
+}
+js('audit()');assert.ok(el('main').innerHTML.includes(subject+' weightage'));assert.match(el('main').innerHTML,/48 answer differences/);
+js('home();start()');now+=3000;js('choose(qs[0].key%4+1);choose(qs[0].key);mark()');now+=2000;js('choose(qs[1].key%4+1);go(2);go(1)');
 js=run();assert.equal(js('s.rows[1].visits'),2);assert.equal(js('s.pos'),1);
 now+=1000;js('confirmEnd();finish()');assert.equal(js('info(report).score'),0.75);
 assert.equal(js('report.rows[0].ms'),3000);assert.equal(js('report.rows[1].ms'),3000);

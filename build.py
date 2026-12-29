@@ -11,6 +11,9 @@ content=content.replace('application/json">{}','application/json">'+json.dumps(d
 content=content.replace('<script src="private-loader.js"></script>', '')
 content=content.replace('<script src="exam-format.js"></script>', '')
 content=content.replace('<script src="app.js"></script>','<script>'+(base/'exam-format.js').read_text()+'\n'+(base/'app.js').read_text()+'</script>')
-out=base/'dist'/'Last-Nail-Reasoning.html'
+names={'Reasoning':'Last-Nail-Reasoning.html','Numerical Ability':'MockProMax-Numerical.html'}
+subject=data['questions'][0]['section']
+assert all(q['section']==subject for q in data['questions'])
+out=base/'dist'/names[subject]
 out.parent.mkdir(exist_ok=True)
 out.write_text(content,encoding='utf8')

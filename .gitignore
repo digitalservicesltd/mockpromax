@@ -9,5 +9,7 @@ bank.json
 source-index.json
 attempts*.json
 Last-Nail-*.html
+MockProMax-*.html
+maths.json
 node_modules/
 .DS_Store
