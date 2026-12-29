@@ -1,45 +1,32 @@
 # MockProMax
 
-DSSSB TGT Mathematics practice. The current offline pilot provides timed Reasoning and Numerical Ability tests with per-question review, local history, an answer comparison and a paper inventory.
+An offline DSSSB TGT Mathematics practice app for a single learner. The public checkout contains the exam engine, interface, tests and packaging tools. The private question bank travels in a single personal HTML file. No account, Firebase, remote analytics or network request is required.
 
-## Run locally
+## Run
 
-Open `index.html` in a current browser and choose either private file, `Last-Nail-Reasoning.html` or `MockProMax-Numerical.html`. The app reads its JSON data block locally and checks it against the expected pilot digest. It does not execute the imported file or send its contents over the network. Each test contains 20 questions. Reopen the same private file on reload. Attempts are kept separately by subject. Opening a standalone file directly can use a different storage origin. If the browser restricts local file access, serve the source directory on localhost with only the public source files present.
+Open the private MockProMax.html file directly in a desktop browser. Alternatively, open index.html from this checkout and select the matching private file locally. The importer verifies the data block and reads JSON without executing the uploaded document. Browser storage can differ between these two locations. The older Reasoning and Numerical Ability pilots still have a loader under legacy/.
 
-The public source includes no question bank. Keep PDFs, generated HTML, personal attempts and private data outside any published directory. Git ignore rules do not prevent a web server from serving files. The current build has no account login or cloud sync. Use one tab and one browser profile per test. The timer keeps running while away.
+Use one tab and a consistent browser profile and file location. Save a backup from Data & backup before moving the file, clearing browser data or changing versions. A restore replaces the records in the current profile. Backups contain personal response history and do not contain questions. The private HTML contains questions and answers in readable form. Keep it off shared or published directories.
 
-## Test
+## Practice
 
-Run the format and loader tests with Node.js 20 or newer.
+- Part A, Part B and Full each have five normal, five +5% and five +10% mocks. The 200-question exam defaults to 120 minutes. Parts default to 60 minutes.
+- Sectional has 15 independently assembled sets in each of 11 sections. To extract questions from a larger paper, choose its Start button and change Practice scope. Revision uses the latest eligible response per question or saved questions.
+- The 5% and 10% labels specify the intended share of stretch items, not measured difficulty. Some stems, templates, vocabulary, passages and archive items recur. Seen counts match stem, keyed answer, passage and chart.
+- A marked selection counts for scoring. The deadline includes time away. Offline expiry is settled on return. Locking closes each section after confirmation and permits only the next section. Unlocked practice allows free movement.
+- Trial mode discards the attempt on exit. Data tools can remove an attempt or selectively erase unfinished work, history, timing, answer changes, revision entries, bookmarks or seen records by mock or globally.
+- The paper index uses nine supplied shifts. Classification and time targets are study estimates. A PYQ label denotes a sourced question. Some items are translated or re-typeset. The paper marks and imported practice keys are not independently certified final keys.
+
+## Development
+
+Run these commands from the repository root. The first two tests use synthetic data. The remaining steps require the matching private file. The extractor refuses to overwrite existing data.
 
 ```sh
 node test-format.cjs
-node test-loader.cjs
+node test-desk.cjs
+python3 unpack.py ../MockProMax.html
+python3 assemble.py private/desk.json
+node test-desk.cjs dist/MockProMax.html
 ```
 
-For a portable private build, use Python 3.10+ and a trusted local copy of the original pilot outside this checkout. The extraction step creates `private/bank.json` or `private/maths.json` and refuses to replace an existing file. Never publish the dist folder.
-
-```sh
-node test-loader.cjs ../Last-Nail-Reasoning.html
-python3 extract.py ../Last-Nail-Reasoning.html
-python3 build.py private/bank.json
-node test.cjs
-
-node test-loader.cjs ../MockProMax-Numerical.html
-python3 extract.py ../MockProMax-Numerical.html
-python3 build.py private/maths.json
-node test.cjs dist/MockProMax-Numerical.html
-```
-
-The pilot tests use a simulated clock and document. They cover scoring, deadline, answer changes, marking, resume and review. Visual and cross-device testing are pending.
-
-## Planned exams
-
-The format module supports individual sections, Part A, Part B and 120-minute full papers. It checks section boundaries, review counts, lock confirmation and transitions. Reasoning and Numerical Ability are available as separate tests. Numerical Ability uses the rounded mean question count per topic across nine shifts. Four questions were translated into English. The production chart was redrawn from the PDF values.
-
-| Part | Section order | Questions |
-| --- | --- | --- |
-| A | Reasoning, General Awareness, Numerical Ability, English, Hindi | 20 each |
-| B | Discipline 1 to 4, Discipline 5, Teaching Methodology | 20, 20, 20, 20, 10, 10 |
-
-Next steps include topic and solution checks, multi-section screens, and owner-only server access for private content and attempt sync. The initial target is five sets each at baseline and two gradually harder levels.
+The bank test checks all scored slots, structural constraints, answer indices, source associations, language separation, scoring at both extremes, section boundaries, time accounting, backup validation and selective deletion. It does not independently solve each question. A changed bank requires a digest update and a new data version or explicit record migration before release. Do not deploy private/ or dist/.
