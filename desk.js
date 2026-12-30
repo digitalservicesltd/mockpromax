@@ -1,7 +1,7 @@
 'use strict';
 const $=s=>document.querySelector(s),root=$('#root'),modal=$('#modal');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const icons={home:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',history:'M3 4v6h6 M3 10a9 9 0 1 1 2 8 M12 7v5l3 2',stats:'M4 20V9 M10 20V4 M16 20v-7 M22 20V7',book:'M5 4q0-2 2-2h10q2 0 2 2v17l-7-5-7 5z',data:'M3 6c0-5 18-5 18 0s-18 5-18 0v12c0 5 18 5 18 0V6 M3 12c0 5 18 5 18 0',audit:'M6 3h12v18H6z M9 7h6M9 11h6M9 15h3',time:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M12 7v5l3 2',arrow:'M4 12h16m-6-6 6 6-6 6',sun:'M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',moon:'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12z',check:'M4 12l5 5L20 6',lock:'M6 10h12v11H6zM8 10V7a4 4 0 0 1 8 0v3',screen:'M3 4h18v13H3z M12 17v3m-4 0h8',reset:'M3 4v6h6M3 10a9 9 0 1 1 2 8',close:'M5 5l14 14M5 19 19 5',down:'M12 3v12m-5-5 5 5 5-5 M4 16v5h16v-5'};
+const icons={globe:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M3 12h18 M12 3Q4 12 12 21Q20 12 12 3',home:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',history:'M3 4v6h6 M3 10a9 9 0 1 1 2 8 M12 7v5l3 2',stats:'M4 20V9 M10 20V4 M16 20v-7 M22 20V7',book:'M5 4q0-2 2-2h10q2 0 2 2v17l-7-5-7 5z',data:'M3 6c0-5 18-5 18 0s-18 5-18 0v12c0 5 18 5 18 0V6 M3 12c0 5 18 5 18 0',audit:'M6 3h12v18H6z M9 7h6M9 11h6M9 15h3',time:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M12 7v5l3 2',arrow:'M4 12h16m-6-6 6 6-6 6',sun:'M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',moon:'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12z',check:'M4 12l5 5L20 6',lock:'M6 10h12v11H6zM8 10V7a4 4 0 0 1 8 0v3',screen:'M3 4h18v13H3z M12 17v3m-4 0h8',reset:'M3 4v6h6M3 10a9 9 0 1 1 2 8',close:'M5 5l14 14M5 19 19 5',down:'M12 3v12m-5-5 5 5 5-5 M4 16v5h16v-5'};
 const ic=n=>'<svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icons[n]+'"/></svg>';
 const logo='<span class="brand"><i></i>MockProMax</span>';
 const btn=(label,fn,c='',opts='')=>`<button class="${c}" onclick="${esc(fn)}" ${opts}>${label}</button>`;
@@ -16,7 +16,7 @@ const tabs=(labels,value,fn)=>labels.map((x,i)=>btn(x,fn(i),value===i?'selected'
 const metrics=xs=>'<div class="metrics">'+xs.map(([k,v])=>'<div><small>'+k+'</small><strong>'+v+'</strong></div>').join('')+'</div>';
 const levels=['Normal','+5%','+10%','PYQ','Revision'],sections=['Part A','Part B','Full paper','Sectional','PYQ pilots'];
 let db,engine,state,Q,N,sources,view='library',mockType=0,level=0,sub=0,attempt=null,current=null,reviewRows=[],filter=0,focusJ=-1,scope='*',revJ=0,revType=0,auditJ=0,problem=false,noticeTimer,modeFilter='*';
-let storage;
+let storage,gk;
 let conflict=false;
 function toast(msg){$('#toast').textContent=msg;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('#toast').textContent='',3700)}
 function save(){
@@ -39,16 +39,18 @@ function theme(){document.body.className=(attempt?'exam ':'')+(state[attempt?'ex
 function toggle(){const k=attempt?'examDark':'dark';state[k]=!state[k];if(!attempt||!attempt.trial)save();theme()}
 const themeButton=btn('','toggle()','icon','id="theme" aria-label="Switch theme"');
 function boot(data){
- storage=data.version==='MP7'?'mockpromax.v7':data.version==='MP6'?'mockpromax.v6':data.version==='MP5'?'mockpromax.v5':data.version==='MP2'?'mockpromax.v2':'mockpromax.v1';
- db=data;engine=createEngine(data);Q=engine.keys;N=engine.names;sources=Object.fromEntries(db.index.map(x=>[x.id,x]));state=engine.clean();
+ storage=data.version==='MP8'?'mockpromax.v8':data.version==='MP7'?'mockpromax.v7':data.version==='MP6'?'mockpromax.v6':data.version==='MP5'?'mockpromax.v5':data.version==='MP2'?'mockpromax.v2':'mockpromax.v1';
+ db=data;engine=createEngine(data);gk=engine.gk;Q=engine.keys;N=engine.names;sources=Object.fromEntries(db.index.map(x=>[x.id,x]));state=engine.clean();
  try{
   const saved=localStorage.getItem(storage)||
+   (data.release>=8?localStorage.getItem('mockpromax.v7'):null)||
    (data.release>=7?localStorage.getItem('mockpromax.v6'):null)||
    (data.release>=6?localStorage.getItem('mockpromax.v5'):null)||
    (data.release>=5?localStorage.getItem('mockpromax.v2'):null);
   if(saved)try{state=engine.validate(JSON.parse(saved));for(const r of Object.values(state.active))if(!r.hidden)r.hidden=true}catch(e){conflict=true;throw e}
  }
  catch(e){problem=true;toast('Could not read local records. Check backups in Data.')}
+ if(gk){const {data:backupMenu,...base}=screens;screens={...base,gk:['globe','GK Study Centre'],data:backupMenu}}else delete screens.gk;
  expire();nav('library')
 }
 async function loadPrivate(file){
@@ -58,7 +60,7 @@ async function loadPrivate(file){
   if(!m)throw Error();
   const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(m[1]));
   const digest=Array.from(new Uint8Array(h),b=>b.toString(16).padStart(2,'0')).join('');
-  if(digest!=='94881268d10dee2628511e25ca4b215841947d04c1efec58611e5fa5ef27e786'&&digest!=='8214f6d2fb4b830e507207d218aa99b8c8c0fa7252d937dc654a41d0a3a11a24'&&digest!=='7bf43c2bb4f98cca5f51596ffe48709b3f3e9fd9ddfe42ddb7000086d0a3588a'&&digest!=='53e35b7f49e6eeba597292049ccdd5a7d88eea6dba3c6ff5e35c9c4de2943fd9'&&digest!=='dc0d04415314b03a6c4e59765daf58d3d43ac99d8a1dc9d16ef6b1d02a83cd9f'&&digest!=='9eaf8209e93ef717348090b6a55219d84a210b898c35b14e6dea41a9090a4140'&&digest!=='cf2efbe00e4a4fa1d9b34ce0268bb67ae4410c3759079e02362b0e40a1a4aaba')throw Error();
+  if(digest!=='c68f593af0bb3c19bd683d0d4ac1455a4c90695238bf2a86826746011d7a2717'&&digest!=='94881268d10dee2628511e25ca4b215841947d04c1efec58611e5fa5ef27e786'&&digest!=='8214f6d2fb4b830e507207d218aa99b8c8c0fa7252d937dc654a41d0a3a11a24'&&digest!=='7bf43c2bb4f98cca5f51596ffe48709b3f3e9fd9ddfe42ddb7000086d0a3588a'&&digest!=='53e35b7f49e6eeba597292049ccdd5a7d88eea6dba3c6ff5e35c9c4de2943fd9'&&digest!=='dc0d04415314b03a6c4e59765daf58d3d43ac99d8a1dc9d16ef6b1d02a83cd9f'&&digest!=='9eaf8209e93ef717348090b6a55219d84a210b898c35b14e6dea41a9090a4140'&&digest!=='cf2efbe00e4a4fa1d9b34ce0268bb67ae4410c3759079e02362b0e40a1a4aaba')throw Error();
   boot(JSON.parse(m[1]))
  }catch(e){toast('Choose the matching original MockProMax HTML file, or open it directly.')}
 }
@@ -81,14 +83,15 @@ function art(){
   c.lineWidth=g?1:1.7;c.strokeStyle=g?'rgba(137,232,205,.34)':'rgba(194,251,135,.68)';c.stroke()
  }
 }
-const screens={library:['home','Mock library'],history:['history','Attempts'],analysis:['stats','Analysis'],revision:['book','Revision'],audit:['audit','Paper analysis'],data:['data','Data & backup']};
+let screens={library:['home','Mock library'],history:['history','Attempts'],analysis:['stats','Analysis'],revision:['book','Revision'],audit:['audit','Paper analysis'],data:['data','Data & backup']};
 function openMenu(){
  openModal('MockProMax','<div class="phoneNav">'+Object.entries(screens).map(([k,[i,t]])=>btn(ic(i)+t,"nav('"+k+"')",k===view?'selected':'')).join('')+'</div>')
 }
 function nav(page){
+ if(gk&&view==='gk')GKDesk.leave();
  closeModal();view=page;attempt=null;document.documentElement.style.removeProperty('--questionSize');if(page!=='review'){current=null;reviewRows=[]}expire();window.scrollTo(0,0);
  root.innerHTML=`<div class="shell"><aside><div class="row between">${logo}${btn('Menu','openMenu()','menuOpen','aria-label="Open navigation"')}</div><div class="examName"><small>DSSSB</small><b>TGT Mathematics · ${db.release>=3?'V'+db.release:db.version==='MP2'?'V2':'V1'}</b></div><nav>${Object.entries(screens).map(([k,[i,t]])=>btn(ic(i)+t,"nav('"+k+"')",k===page?'on':'')).join('')}</nav><div class="local">${ic('screen')}<div><b>${problem?'Check storage':'On this device'}</b><small>${problem?'Export a backup':'Local records'}</small></div></div></aside><main><div class="row between top"><h1>${screens[page]?screens[page][1]:'Attempt review'}</h1><div class="row">${btn(ic('down')+' Backup','backup()','quiet backup')}${themeButton}</div></div><div id="page"></div></main></div>`;
- theme();if(screens[page])({library,history:historyView,analysis,revision,audit,data:dataView})[page]()
+ theme();if(screens[page])({library,history:historyView,analysis,revision,audit,gk:GKDesk.home,data:dataView})[page]()
 }
 const setPage=s=>$('#page').innerHTML=s;
 const name=p=>p.label+(p.level<3?' · '+levels[p.level]+' '+pad(p.number):'');
@@ -206,7 +209,7 @@ function solutions(){
   <div class="row solutionIntro"><b>${esc(N[q.j])}</b>${x.away?'<span>'+sec(x.activeMs)+' on screen</span>':''}${stuck(x)?'<span class="flagLabel">'+stuckReasons(x).join(' · ')+'</span>':''}</div>
   ${bodyQ(q)}${q.o.map((o,j)=>'<div class="choice '+(j===q.k?'good':x.a===j?'red':'')+'">'+('ABCD'[j])+'. '+mathText(o)+(x.a===j?' · Your choice':'')+(j===q.k?' · Correct':'')+'</div>').join('')}
   <div class="runTimes">First visit · ${sec(x.first)} &nbsp; Returns · ${sec(eventsFor(x).revisit)} &nbsp; Away · ${sec(x.away)} &nbsp; Δ marks · ${x.c.length?signed(eventsFor(x).delta):'—'}</div>
-  ${solutionBody(q,x)}${mistakeNote(x)}
+  ${solutionBody(q,x)}${gk&&gk.cards[q.source]?'<details><summary>GK study note</summary>'+GKDesk.explain(q.source,false)+'</details>':''}${mistakeNote(x)}
   ${q.check&&!q.audit?'<div class="checkNote"><b>'+esc(q.check)+'</b> · '+esc(methods[q.check])+'</div>':''}
   <p>${source?'Previous Year Question'+(q.tr?' · translated':q.typed?' · retyped or clarified':'')+' · '+source.shift+' 2025 · PDF '+source.file+' · p. '+source.page+' · Q'+source.num+' · '+source.id:q.origin?'Practice archive · '+q.origin+' · supplied key':'Generated practice'} ${q.hard?' · Stretch':''}</p>
   <p>Target ${q.m}s · ${current.noChanges?"—":x.v} ${x.v===1?'visit':'visits'} · ${x.f?'Marked · ':''}${x.c.map(([a,t])=>(a<0?'Cleared':'ABCD'[a])+(t==null?'':' at '+clock(t))).join(' → ')}</p>
@@ -262,15 +265,15 @@ function earlierAudit(){
 function resetFor(id){scope=id;nav('data')}
 function recordSummary(profile){
  const notes=sum(profile.history,r=>r.rows.filter(x=>x.note||x.reason).length);
- return [profile.history.length,Object.keys(profile.active).length,new Set(Object.values(profile.pins).flat()).size,notes]
+ return [profile.history.length,Object.keys(profile.active).length,new Set(Object.values(profile.pins).flat()).size,notes,...(gk?[Object.keys(profile.gk.log).length,profile.gk.tests.length,Object.keys(profile.gk.stars).length,Object.keys(profile.gk.notes).length,profile.gk.run?1:0]:[])]
 }
-const recordLabels=['Submitted','In progress','Bookmarked','Notes or labels'];
+const recordLabels=['Submitted','In progress','Bookmarked','Notes or labels','GK reviewed','GK tests','GK saved','GK notes','GK in progress'];
 function restorePreview(input,next){
  const pending=Object.values(next.active),expired=pending.filter(r=>r.deadline<=Date.now()).length;
- const editions={MP1:'V1',MP2:'V2–V4',MP5:'V5',MP6:'V6',MP7:'V7'};
+ const editions={MP1:'V1',MP2:'V2–V4',MP5:'V5',MP6:'V6',MP7:'V7',MP8:'V8'};
  const old=recordSummary(state),incoming=recordSummary(next);
  return '<p>Restoring this '+editions[input.version]+' backup will replace your current records and settings.</p>'+
-  table(['Records','Current','Backup'],recordLabels.map((label,i)=>[label,old[i],incoming[i]]))+
+  table(['Records','Current','Backup'],recordLabels.slice(0,old.length).map((label,i)=>[label,old[i],incoming[i]]))+
   (pending.length?'<p>Original deadlines still apply. '+expired+' already expired and will be submitted on restore.</p>':'')+
   '<div class="row restoreActions">'+btn('Cancel','closeModal()')+btn('Export current','backup()')+btn('Restore','','danger')+'</div>'
 }
@@ -278,8 +281,9 @@ function dataView(){
  const ids=[...new Set([...Object.keys(state.active),...state.history.map(x=>x.paper),...Object.keys(state.pins),...Object.keys(state.seen),...Object.keys(engine.catalog),scope])].filter(k=>k!=='*');
  const label=id=>id[0]==='W'?'Review · '+N[+id.slice(1)]:name(engine.get(id));
  const fields=[['active','Unfinished attempts'],['history','Submitted scores and answer details'],['time','Timing details only'],['changes','Answer changes, marks and visit counts'],['notes','Mistake labels and notes'],['weak','Existing entries in automatic revision queues'],['pins','Questions saved for revision'],['seen','Seen-question records']];
+ if(gk&&scope==='*')fields.push(['gkProgress','GK study progress and review dates'],['gkStars','GK saved questions'],['gkNotes','GK personal notes'],['gkTests','GK finished tests and timings'],['gkRun','GK unfinished test']);
  if(scope==='*')fields.push(['theme','Theme settings'],['targets','Personal score targets']);
- setPage(box('Your local records',metrics(recordSummary(state).map((n,i)=>[recordLabels[i],n]))+`<p>${db.version==='MP7'?'V7 can restore V2 through V6 backups. Attempts retain their original questions. V7 saves separately. ':db.version==='MP6'?'V6 can restore backups from V2 through V5. It keeps your old attempts and saves new records separately. ':db.version==='MP5'?'Use Export backup before changing devices or versions. V2, V3 and V4 backups can be restored here. Previous attempts keep their original questions. V5 saves separately. ':db.version==='MP2'?'V2 and V3 backups can be imported into V4. Keep a backup from the original version. Use the original file to review V1 records. ':''}Keep using the same browser profile and file location. Clearing browser data can erase records. Export before moving or replacing the app.</p><div class="row">${btn(ic('down')+' Export backup','backup()','solid')}${btn('Restore backup',"$('#restore').click()")}</div>`)+box('Selective reset',`<label>Apply to<select onchange="scope=this.value;dataView()"><option value="*">All mocks</option>${ids.map(id=>'<option value="'+id+'" '+(id===scope?'selected':'')+'>'+label(id)+'</option>').join('')}</select></label><p>Only checked items will be removed. Scores depend on submitted answers. Deleting them also removes their timing and automatic analysis. Extracted sections have separate records.</p>${fields.map(([k,v])=>'<label class="check"><input type="checkbox" name="erase" value="'+k+'">'+v+'</label>').join('')}<div class="row">${btn('Review reset','askReset()','danger')}${btn('Select everything',"document.querySelectorAll('[name=erase]').forEach(el=>el.checked=true)")}</div>`))
+ setPage(box('Your local records',metrics(recordSummary(state).map((n,i)=>[recordLabels[i],n]))+`<p>${db.version==='MP8'?'V8 restores V2–V7 mock backups. Earlier backups start with a fresh GK centre. Export V8 to keep both GK and mocks. ':db.version==='MP7'?'V7 can restore V2 through V6 backups. Attempts retain their original questions. V7 saves separately. ':db.version==='MP6'?'V6 can restore backups from V2 through V5. It keeps your old attempts and saves new records separately. ':db.version==='MP5'?'Use Export backup before changing devices or versions. V2, V3 and V4 backups can be restored here. Previous attempts keep their original questions. V5 saves separately. ':db.version==='MP2'?'V2 and V3 backups can be imported into V4. Keep a backup from the original version. Use the original file to review V1 records. ':''}Keep using the same browser profile and file location. Clearing browser data can erase records. Export before moving or replacing the app.</p><div class="row">${btn(ic('down')+' Export backup','backup()','solid')}${btn('Restore backup',"$('#restore').click()")}</div>`)+box('Selective reset',`<label>Apply to<select onchange="scope=this.value;dataView()"><option value="*">${gk?'All mocks and GK study':'All mocks'}</option>${ids.map(id=>'<option value="'+id+'" '+(id===scope?'selected':'')+'>'+label(id)+'</option>').join('')}</select></label><p>Only checked items will be removed. Scores depend on submitted answers. Deleting them also removes their timing and automatic analysis. Extracted sections have separate records.</p>${fields.map(([k,v])=>'<label class="check"><input type="checkbox" name="erase" value="'+k+'">'+v+'</label>').join('')}<div class="row">${btn('Review reset','askReset()','danger')}${btn('Select everything',"document.querySelectorAll('[name=erase]').forEach(el=>el.checked=true)")}</div>`))
 }
 function askReset(){
  const selected=Array.from(document.querySelectorAll('[name=erase]:checked'));
@@ -292,7 +296,7 @@ $('#restore').onchange=async function(){
  try{
   if(file.size>16000000)throw Error();
   const input=JSON.parse(await file.text());
-  if(input&&['MP1','MP2','MP5','MP6','MP7'].includes(input.version)&&input.version!==db.version&&!(input.version==='MP2'&&db.release>=5)&&!(input.version==='MP5'&&db.release>=6)&&!(input.version==='MP6'&&db.release>=7))return toast('Use the original HTML that created this backup.');
+  if(input&&['MP1','MP2','MP5','MP6','MP7','MP8'].includes(input.version)&&input.version!==db.version&&!(input.version==='MP2'&&db.release>=5)&&!(input.version==='MP5'&&db.release>=6)&&!(input.version==='MP6'&&db.release>=7)&&!(input.version==='MP7'&&db.release>=8))return toast('Use the original HTML that created this backup.');
   const next=engine.validate(input);for(const r of Object.values(next.active))r.hidden=true;
   if(attempt)return;
   openModal('Replace local records?',restorePreview(input,next));

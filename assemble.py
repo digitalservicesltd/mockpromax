@@ -8,7 +8,7 @@ raw=json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003
 digest=hashlib.sha256(raw.encode()).hexdigest()
 s=(base/'index.html').read_text()
 s=s.replace('<link rel="stylesheet" href="desk.css">','<style>'+(base/'desk.css').read_text()+'</style>')
-for f in ('exam-format.js','core.js','insights.js','pyq.js','session.js','validation.js','performance.js','readiness.js','practice.js','review.js','desk.js'):
+for f in ('exam-format.js','gk-core.js','core.js','insights.js','pyq.js','session.js','validation.js','performance.js','readiness.js','practice.js','review.js','gk.js','desk.js'):
  src=(base/f).read_text()
  if f=='desk.js' and digest not in src:print('Update the private digest for the public importer:',digest)
  s=s.replace('<script src="'+f+'"></script>','<script>'+src+'</script>')

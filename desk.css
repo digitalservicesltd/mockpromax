@@ -443,3 +443,142 @@ sup{font-size:.74em;line-height:0}
 .dark .pyqMath img{filter:invert(1)}
 .noGap .pyqTools input{margin-right:7px}
 @media(max-width:760px){.noGap .pyqSummary>*+*,.noGap .pyqTools>*+*{margin-left:0}}
+
+/* GK Study Centre */
+@media(min-width:981px){.shell>aside{overflow-y:auto}}
+.gkDesk{overflow-wrap:anywhere}
+.gkTabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:4px;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:13px;margin-bottom:18px}
+.gkTabs button{color:var(--muted);border:0;background:none}
+.gkTabs button:hover,.gkTabs button.active,.gkPalette button.marked{background:var(--tint);color:var(--accent)}
+.gkTabs button.active{font-weight:700}
+.gkLine,.gkLesson summary,.gkQuick button,.gkResult,.gkHero{display:flex;align-items:center;justify-content:space-between}
+.gkLine{flex-wrap:wrap;gap:8px}
+.noGap .gkLine>*{margin:3px 4px 3px 0}
+.gkLine h2{margin:0}
+.gkHero{border-radius:20px;padding:26px 4%;background:linear-gradient(110deg,#102e31,#154a40);color:#fff}
+.gkKicker,.gkTarget>small{font-weight:700;font-size:11px;letter-spacing:1.45px}
+.gkKicker{color:#c2f98a}
+.gkHero h2{font-size:30px;letter-spacing:-.9px;margin:6px 0}
+.gkHero p{color:#deeeec;max-width:54ch;margin:6px 0 18px}
+.gkHero .gkLine,.gkLesson .gkLine{justify-content:flex-start}
+.gkHero .ghost{background:transparent;border-color:#6a9589;color:white;padding:11px 18px}
+.gkHero .ghost:hover{background:#265a4e}
+.gkMeter{width:128px;height:128px;display:grid;place-items:center;text-align:center;position:relative;flex:none;margin:0 3% 0 20px}
+.gkMeter svg{position:absolute;left:0;top:0;fill:none;stroke-width:8;stroke-linecap:round}
+.gkMeter b{display:block;font-size:24px;line-height:1.25}
+.gkMeter small,.gkMeter span{color:#d6e7e0;font-weight:400;font-size:12px;display:inline}
+.gkMeter small{font-size:15px}
+.gkLayout{display:grid;grid-template-columns:minmax(0,1fr) minmax(268px,29%);gap:18px;align-items:start}
+.gkLayout>*{min-width:0}
+.gkRank{display:grid;grid-template-columns:minmax(0,1fr) 54px 82px 80px 20px;gap:8px;width:100%;text-align:left;padding:13px 3px;align-items:center;border:0;border-top:1px solid var(--line);border-radius:0}
+.gkRank i{font-size:12px;color:var(--muted);font-weight:500;font-style:normal;margin-right:12px}
+.gkRank>:nth-child(3),.gkRank>:nth-child(4){font-size:13px;font-weight:500}
+.gkRank small{font-size:11px;display:inline-block;margin-left:4px}
+.gkRank svg{color:var(--accent)}
+.gkRank.gkLabels{font-size:12px;margin-top:10px;color:var(--muted);border:0}
+.gkTrack,.gkScale{height:4px;border-radius:12px;background:var(--line);margin:5px 0}
+.gkTrack i,.gkScale i{display:block;height:100%;background:var(--accent);border-radius:inherit}
+.gkPlan details,.gkNote{border-top:1px solid var(--line);padding-top:15px;margin-top:10px}
+.gkDesk summary{font-size:14px;font-weight:600;color:var(--accent)}
+.gkTarget h2{font-size:31px;margin:4px 0 8px}
+.gkTarget h2 span{font-size:19px;color:var(--muted)}
+.gkScale{height:7px}
+.gkScale i{width:15%;margin-left:50%}
+.gkQuick button{border:0;width:100%;padding:10px 0}
+.gkQuick button b{color:var(--accent)}
+.gkQuick>small{margin-top:12px;font-size:12px}
+.gkShifts,.gkQueues,.gkFilters{display:grid;gap:8px;margin-top:16px}
+.gkShifts{grid-template-columns:repeat(9,minmax(0,1fr))}
+.gkShifts button,.gkQueues button{display:block;padding:10px 3px}
+.gkShifts small{font-size:12px;margin-top:4px}
+.gkShifts b{font-size:18px;color:var(--accent)}
+.gkLessonTop .quiet,.gkTrail .quiet{padding-left:0}
+.gkLessonTop h2{font-size:26px;margin:9px 0}
+.gkLesson summary{font-size:17px;color:var(--ink)}
+.gkLesson summary small{margin-left:auto;flex:none;padding-left:10px}
+.gkLesson summary::after{content:'+';padding-left:12px;color:var(--accent)}
+.gkLesson[open] summary::after{content:'−'}
+.gkLesson p{color:var(--ink);font-size:16px;line-height:1.7;max-width:85ch;margin:18px 0}
+.gkFilters{grid-template-columns:1.6fr 1fr 1fr 1fr}
+.gkFilters>*{width:100%;min-width:0;font-size:14px}
+.gkListActions{margin:18px 0}
+.gkResult{display:flex;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;padding:15px 6px;line-height:1.5}
+.gkResult>span>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:5px}
+.gkResult>small{flex:none;margin-left:12px}
+.gkResult small{font-size:12px;font-weight:500}
+.gkQueues{grid-template-columns:repeat(3,minmax(0,1fr))}
+.gkQueues button{padding:18px 5px}
+.gkQueues strong{font-size:28px;display:block;color:var(--accent);margin-bottom:5px}
+.gkStudy{max-width:850px;margin:auto}
+.gkStudy h3{font-size:14px;margin:6px 0;color:var(--accent)}
+.gkStem,.gkOption span{white-space:pre-line;line-height:1.6}
+.gkStem{font-size:18px;font-weight:600;margin:15px 0 19px}
+.gkOption{display:grid;grid-template-columns:30px minmax(0,1fr) auto;text-align:left;gap:10px;width:100%;padding:10px 14px;margin:9px 0;font-size:16px;font-weight:400}
+.gkOption b{font-size:13px;display:grid;place-items:center;background:var(--base);height:30px;width:30px;border-radius:50%}
+.gkOption:disabled{opacity:1;cursor:auto}
+.gkOption:disabled:hover{background:var(--panel);border-color:var(--line)}
+.gkOption.chosen,.gkOption.correct,.gkOption.correct:hover{border-color:var(--accent);background:var(--tint)}
+.gkOption.miss,.gkOption.miss:hover{border-color:var(--red);color:var(--red)}
+.gkOption.correct small{color:var(--good)}
+.gkOption.miss small{color:var(--red)}
+.gkSteps,#gkFeedback{margin-top:19px}
+.gkPalette>div+div{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:15px 0}
+.gkPalette button{padding:9px 3px}
+.gkPalette button.current{box-shadow:0 0 0 2px var(--accent)}
+.gkNote textarea{width:100%;min-height:90px;resize:vertical;background:var(--base);font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:10px;margin-top:8px}
+.gkExplain{line-height:1.6;border:1px solid var(--line);padding:16px;border-radius:12px;background:var(--base);margin:12px 0;overflow-wrap:anywhere}
+.gkExplain strong{display:block;color:var(--accent);margin-top:2px}
+.gkExplain p{font-size:15px;color:var(--ink)}
+.gkCaution,.gkCue{font-size:14px;border-radius:9px;padding:11px 14px;background:var(--tint)}
+.gkCaution{color:#694008;background:#fff1d2;margin-bottom:12px}
+.gkCaution b{display:block}
+.gkCue b{margin-right:6px;color:var(--accent)}
+.gkLinks{margin-top:12px;font-size:13px}
+.gkLinks a{display:inline-block;margin-right:15px}
+@media(max-width:1100px){
+ .gkLayout{grid-template-columns:minmax(0,1fr) 242px;gap:12px}
+ .gkLayout .panel{padding:16px}
+ .gkRank{grid-template-columns:minmax(0,1fr) 44px 69px 65px 17px}
+ .gkRank i{margin-right:6px}
+ .gkShifts{grid-template-columns:repeat(3,1fr)}
+}
+@media(max-width:810px){
+ .gkLayout{display:block}
+ .gkHero h2{font-size:24px}
+ .gkHero{padding:20px}
+ .gkFilters,.gkQueues{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .gkPalette>div+div{grid-template-columns:repeat(10,minmax(0,1fr))}
+}
+@media(max-width:580px){
+ .gkHero{display:block}
+ .gkMeter{margin:15px 0 0;height:auto;width:auto;display:block;text-align:left}
+ .gkMeter svg,.gkRank>:nth-child(3),.gkRank svg{display:none}
+ .gkMeter b{display:inline;font-size:15px;margin-right:6px}
+ .gkHero .gkLine button,.gkSteps button,.gkTrail button{font-size:13px;padding:10px 9px}
+ .gkTabs{gap:0}
+ .gkTabs button{padding:6px 4px;font-size:12px}
+ .gkRank{grid-template-columns:minmax(0,1fr) 40px 60px;gap:4px;font-size:13px}
+ .gkRank.gkLabels{font-size:12px}
+ .gkRank i{font-size:10px}
+ .gkFilters input{grid-column:1/-1}
+ .gkFilters select{padding:10px 6px;font-size:13px}
+ .gkLesson summary{font-size:15px}
+ .gkLesson summary small{font-size:11px}
+ .gkPalette>div+div{grid-template-columns:repeat(5,1fr)}
+ .gkOption{padding:9px;grid-template-columns:28px 1fr;font-size:15px}
+ .gkOption small:not(:empty){grid-column:2}
+ .gkOption small:empty{display:none}
+ .gkStem{font-size:16px}
+ .gkResult>small{max-width:50px}
+ .gkQuick button{font-size:14px}
+ .gkTrail b{font-size:14px;max-width:51%}
+ .gkExplain{padding:12px}
+}
+
+.gkExplain .gkCaution ~ strong{color:var(--ink)}
+.gkFlagged .pyqChoice.marked,.gkFlagged .pyqFeedback{background:var(--base);border-color:#ba8a36}
+.gkFlagged .pyqChoice.marked b{background:#77510f}
+.gkFlagged .pyqChoice.miss{border-color:var(--line)}
+.gkFlagged .pyqChoice.miss b,.gkFlagged .pyqChoice.miss small{color:var(--muted)}
+.gkLesson summary::-webkit-details-marker{display:none}
+.gkLesson summary{list-style:none}

@@ -1,4 +1,4 @@
-// Structural regression checks for the private V2–V7 releases. No private fixtures are embedded.
+// Structural regression checks for the private V2–V8 releases. No private fixtures are embedded.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const read=f=>fs.readFileSync(f,'utf8');
 const html=read(process.argv[2]||'dist/MockProMax.html');
@@ -196,17 +196,18 @@ if(data.release>=4){
     assert.deepEqual(a.map(q=>q.t),old.map(q=>q.t));
     assert.equal(a.filter(q=>q.hard).length,old.filter(q=>q.hard).length);
    }
-   if(data.release===7){
+   if(data.release>=7){
     for(const k of ['index','tests','pilots','archive','archive6'])assert.deepEqual(data[k],before[k]);
+    if(data.release===8)assert.deepEqual(data.pyq,before.pyq);
     const p=prev.get('Full0'),r=prev.begin(p,120,true,false,1000);
     state.active[r.paper]=r;
     state.seen[r.paper]=[r.refs[0]];state.pins[r.paper]=[r.refs[1]];
     const copy=engine.validate(JSON.parse(JSON.stringify(state)));
     for(const k of ['active','seen','pins'])assert.deepEqual(copy[k],state[k]);
-    assert.equal(copy.version,'MP7');
-    assert.equal(engine.validate(copy).version,'MP7');
+    assert.equal(copy.version,data.version);
+    assert.equal(engine.validate(copy).version,data.version);
     const invalid=JSON.parse(JSON.stringify(state));
-    invalid.active[r.paper].edition=7;
+    invalid.active[r.paper].edition=data.release;
     assert.throws(()=>engine.validate(invalid));
    }else{
    const prior=data.release===6?data.archive6:data.archive;

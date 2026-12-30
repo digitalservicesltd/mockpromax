@@ -1,4 +1,4 @@
-// Run with the owner's V7 bundle. Parse only the data block of the supplied HTML.
+// Run with the owner's V7 or V8 bundle. Parse only the data block of the supplied HTML.
 'use strict';
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const {createHash}=require('node:crypto');
@@ -43,11 +43,11 @@ for(const id of seen){
  assert.equal(createHash('sha256').update(png).digest('hex').slice(0,14),id)
 }
 // Use the same formatter, filter, and solution functions as the browser. No network or storage.
-const sandbox={db,Q:engine.keys,N:db.subjects,auditJ:0,document:{addEventListener(){}},URL};
+const sandbox={db,gk:engine.gk,Q:engine.keys,N:db.subjects,auditJ:0,document:{addEventListener(){}},URL};
 const desk=read('desk.js');
 const code=[desk.slice(desk.indexOf('const esc='),desk.indexOf('const levels=')),
  desk.slice(desk.indexOf('function bodyQ('),desk.indexOf('function palette(')),
- ...['insights.js','pyq.js','session.js','validation.js','performance.js'].map(read)].join('\n');
+ ...['insights.js','gk.js','pyq.js','session.js','validation.js','performance.js'].map(read)].join('\n');
 const reader=vm.runInNewContext(code+`
 ;({
   choose(j,topic='',query='',only=false,shift='',level=''){
@@ -80,6 +80,7 @@ for(const [j,subject]of db.subjects.entries()){
   assert.ok(marked.includes('class="pyqChoice marked" onclick="choosePaper('+r.key+')"'));
   assert.ok(feedback.includes('option '+r.key+')')&&!feedback.includes('undefined'));
   assert.equal(feedback.includes('class="pyqWorked"'),reader.worked.has(r.id));
+  if(db.gk)assert.equal(feedback.includes('gkExplain'),j===1);
   if(reader.worked.has(r.id))assert.equal(reader.worked.get(r.id).k+1,r.key);
   total++
  }

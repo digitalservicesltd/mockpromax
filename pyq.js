@@ -37,7 +37,7 @@ function showPaperIndex(){
  ${selectMenu('All shifts',allShifts(),paperShift,'paperShift=this.value;renderIndex()')}
  ${selectMenu('All levels',['E','M','H'],difficulty,'difficulty=this.value;renderIndex()')}
  ${btn('Clear','changeLens(1)','quiet')}</div>
- <div class="row between pyqTools"><label class="check"><input type="checkbox" onchange="sourceOnly=this.checked;renderIndex()" ${sourceOnly?'checked':''}>Only with practice explanation · ${count}</label>
+ <div class="row between pyqTools"><label class="check"><input type="checkbox" onchange="sourceOnly=this.checked;renderIndex()" ${sourceOnly?'checked':''}>Only included in mocks or pilots · ${count}</label>
  ${btn('About this index','sourceHelp()','topicLink')}</div>
  <div id="lookupResults"></div></section>`;
  renderIndex()
@@ -47,8 +47,8 @@ function sourceHelp(){
  openModal('About the PYQ index',`<p>Each subject has its own list. Search looks through question text, options, passages and topic labels in this section. Formulas stored as images are searchable by their topic or ID.</p>
  <p>Q is the number within a section. Position runs from 1 to 200 in the paper. Difficulty, time and topic labels are study estimates.</p>
  <p>English readings are provided for questions supplied in Hindi outside the Hindi section. Switch language to compare. Some spacing and mathematical notation have been restored for readability.</p>
- <p>The PDF mark is the option indicated in the supplied copy. It may differ from the final official key. ${paperLookup().worked.size} questions also link to existing practice explanations, including the two pilots. Checking an answer here leaves scores and history unchanged.</p>
- <h3>Questions excluded from scoring</h3>
+ <p>The PDF mark is the option indicated in the supplied copy. It may differ from the final official key. ${paperLookup().worked.size} questions also link to existing practice explanations, including the two pilots. ${db.gk?'All 180 General Awareness questions now have GK notes. ':''}Checking an answer here leaves scores and history unchanged.</p>
+ <h3>Questions excluded from the mock bank</h3>
  ${review.map(x=>'<p>'+btn('PDF '+x.file+' · '+esc(x.section)+' · Q'+x.num,"sourceCard('"+x.id+"')")+' '+esc(x.note)+'</p>').join('')}
  <details><summary>Reasoning · earlier archive comparison</summary>
  ${table(['Shift','PDF page','ID','Archive','PDF','Status'],db.index.filter(x=>x.comparison&&x.comparison!=='Same').map(x=>[x.shift,x.page,x.id,x.old||'—',x.key,esc(x.comparison)]))}</details>
@@ -58,7 +58,8 @@ function sourceHelp(){
 function pyqIndexRow(r){
  const item=db.pyq[r.id],a=item.en||item.a,stem=a[0],hasImage=stem.includes('[[');
  const raw=paperText(stem),preview=hasImage&&raw.length<35?r.micro:raw;
- const flag=r.note||item.notice?'Check source':paperLookup().worked.has(r.id)?'Explanation':'';
+ const g=db.gk&&db.gk.items[r.id];
+ const flag=r.note||item.notice||g&&g.note?'Check source':g||paperLookup().worked.has(r.id)?'Explanation':'';
  return `<button class="pyqRow" onclick="sourceCard('${r.id}')">
  <span class="pyqNum"><b>Q${pad(r.num)}</b><small>${esc(r.shift)}</small></span>
  <span class="pyqDesc"><strong>${esc(r.topic)}</strong>
@@ -138,6 +139,7 @@ function paperFeedback(r,answer){
  return `<div class="pyqFeedback"><b>PDF mark · ${key} (option ${r.key})${label}</b>
  <small>From the supplied paper. The official final key may differ.</small></div>
  ${r.note?'<div class="checkNote">'+esc(r.note)+'</div>':''}
+ ${db.gk&&db.gk.items[r.id]?GKDesk.explain(r.id,true):''}
  ${q?'<details class="pyqWorked"><summary>Practice explanation</summary>'+solutionBody(q)+
  '<details><summary>Compare the practice wording</summary>'+bodyQ(q)+q.o.map((s,i)=>'<p>'+'ABCD'[i]+'. '+mathText(s)+'</p>').join('')+'</details></details>':''}`
 }
@@ -179,7 +181,8 @@ function renderPaperQuestion(){
  <small>${esc(r.topic)} · ${{E:'Easy',M:'Moderate',H:'Hard'}[r.level]} · ~${r.seconds}s</small>
  <div>${item.en?btn(original?'English':'हिन्दी · Original','paperReader.original=!paperReader.original;renderPaperQuestion()','quiet'):''}
  ${btn(big?'A−':'A+','togglePaperSize()','quiet','id="pyqSize" aria-label="Enlarge question and figures" aria-pressed="'+big+'"')}</div></div>
- <div class="pyqBody${big?' enlarged':''}" id="pyqBody" tabindex="0" lang="${hindi?'hi':'en'}">
+ <div class="pyqBody${big?' enlarged':''}${db.gk&&db.gk.items[r.id]&&db.gk.items[r.id].note?' gkFlagged':''}" id="pyqBody" tabindex="0" lang="${hindi?'hi':'en'}">
+ ${db.gk&&db.gk.items[r.id]&&db.gk.items[r.id].note?'<div class="gkCaution">Source caution · Read the explanation before learning the marked answer.</div>':''}
  ${item.notice?'<div class="checkNote">'+esc(item.notice)+'</div>':r.note?'<div class="checkNote">This question is excluded from scoring. Reveal the PDF mark to see why.</div>':''}
  ${a[5]?'<div class="pyqPassage">'+paperHTML(a[5],'Passage')+'</div>':''}
  <div class="pyqStem">${paperHTML(a[0],r.topic)}</div>
