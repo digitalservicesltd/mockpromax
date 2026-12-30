@@ -4,18 +4,26 @@ An offline DSSSB TGT Mathematics practice app for a single learner. The public c
 
 ## Run
 
-Open the private MockProMax-V4.html file directly in a desktop browser. Alternatively, open index.html from this checkout and select the matching private file locally. The importer verifies the data block and reads JSON without executing the uploaded document. Links in selected solutions open a reference site only when clicked. Browser storage can differ between these two locations. The older Reasoning and Numerical Ability pilots still have a loader under legacy/.
+Open the private MockProMax-V5.html file directly in a desktop browser. Alternatively, open index.html from this checkout and select the matching private file locally. The importer verifies the data block and reads JSON without executing the uploaded document. Links in selected solutions open a reference site only when clicked. Browser storage can differ between these two locations. The older Reasoning and Numerical Ability pilots still have a loader under legacy/.
 
 Use one tab and a consistent browser profile and file location. Save a backup from Data & backup before moving the file, clearing browser data or changing versions. A restore replaces the records in the current profile. Backups contain personal response history and do not contain questions. The private HTML contains questions and answers in readable form. Keep it off shared or published directories.
 
-## Moving to V4
+## Moving to V5
 
-1. In the original private file use **Data & backup → Export backup**. Keep that file as a fallback.
-2. Open the new private V4 file. If the history is missing, use **Data & backup → Restore backup** and choose the JSON. The confirmation replaces local records, so export any new attempts first.
-3. V4 accepts V2 and V3 backups. Scored item IDs, positions and keyed option numbers are unchanged. Earlier attempts use V3 question wording and option lists, including earlier sequencing exercises. Passage proofreading and new explanations also appear in older reviews. First-visit and away times are available from V3 onward. A running test keeps its original deadline.
-4. Keep V1 records with their matching release. The public loader recognises all four versions. V2 through V4 share the MP2 record format. Use a single active tab.
+1. In your previous personal file use **Data & backup → Export backup**. Keep that file and the previous HTML as a fallback.
+2. Open MockProMax-V5.html. V5 can read V2–V4 data when the browser exposes it at the same location. It saves to a separate storage key. If history is missing, use **Data & backup → Restore backup** and select the original JSON. This replaces current records, so export any new attempts before restoring.
+3. An old test resumes with its original questions and deadline. Bookmarks and earlier scores refer to their original questions. A fresh attempt uses the new bank. V2 and V3 wording follows the earlier V4 compatibility rules. V5 backups use the MP5 format. Keep V1 data with its own file.
 
-## V4 answer checks and practice
+## What changed in V5
+
+- The 45 main mocks and 165 independent sectionals have 9,000 distinct items. The 349 repeated positions in V4 have been replaced. A common technique, vocabulary item or formula can appear more than once. The two extra pilots, extracted sections, drills and retakes reuse material and are outside these counts.
+- The practice bank includes 375 distinct sourced items, up from 202. Of these, 106 have worked Part B mathematics solutions. The source index covers 1,800 positions in nine shifts. Some questions were translated or retyped and some options were clarified. The source label describes provenance. It does not certify an official final key.
+- There are 45 English and 45 Hindi passages. The English mix includes five cloze passages. All 450 reading positions include supporting text. Each paper retains its V4 topic counts and stretch allocation. In 140 pairs of questions the stretch item moved to another topic within the same section. The other item is a new regular exercise. In total 718 positions have new content.
+- **Analysis → Exam readiness** uses the first saved, nonblank, locked 120-minute run per distinct full paper with timing records. It uses the most recent five qualifying papers in the selected level filter. At least three are required. Trials, retakes of qualifying runs and partial extracts do not increase the sample. A saved early submission can count. Each median is calculated separately. The range describes observed scores and cannot establish selection chances.
+- The topic table ranks groups with at least five questions by the gap to full marks. It offers unseen sectional questions when available. The skip comparison removes both the gains and penalties for an entire answer group. Guesses can overlap with the speed groups. An interrupted or missing time excludes that response from the speed rows. Records excluded from revision remain in the score history.
+- The public repository contains the app and regression tests. The question bank, original screenshots, per-position archive and personal history stay outside the repository.
+
+## Earlier V4 checks and ongoing practice features
 
 - **Paper analysis → Bank checks** shows the type of review for each item. The Review CSV lists 9,000 scored positions, including repeat appearances. It excludes the two pilot tests, option keys and learner history.
 - For 4,868 generated mathematics and numerical items, a separate calculation or mathematical rule was compared with the choices. A further 871 reasoning items were checked against the intended logic. GK and teaching exercises were checked against 236 facts and classroom objectives. The language review used grammar rules, word lists, sentence order and passage interpretation. These are mixed manual and programmatic checks. They cannot guarantee that every choice or explanation is unambiguous.
@@ -38,13 +46,13 @@ Use one tab and a consistent browser profile and file location. Save a backup fr
 - **Weightage** compares the observed mean over nine papers with practice sets by section and difficulty. Topic totals for each section across the complete collection follow the reference frequencies. A level or an individual paper can differ. The micro-topic grid shows the counts for each shift. All labels, skill levels and time targets are study estimates.
 - **PYQ index** supports topic and ID searches, filters, CSV and JSON export. The complete source index contains references. Only the subset marked for practice has embedded questions. Two source items with ambiguity or unusual distractors are documented in the source notes and kept out of scoring.
 - **Bank checks** distinguishes numeric checks, constraint enumeration, worked examples, rule checks and comparisons with supplied keys or practice lists. A matched source mark is evidence of the printed choice only. V4 checks fact and teaching pairs against a curated list and reviews language rules and passage keys. These checks cannot certify every answer. The table counts scored appearances, excluding the two extra pilots.
-- V2 through V4 count distinct items by stem, keyed text, passage and chart. In spelling and odd-group questions that depend on the choices, the unordered option set also contributes to identity. Values or examples can vary within a repeated template.
+- V2 through V5 count distinct items by stem, keyed text, passage and chart. In spelling and odd-group questions that depend on the choices, the unordered option set also contributes to identity. Values or examples can vary within a repeated template.
 
 ## Practice
 
 - Part A, Part B and Full each have five normal, five +5% and five +10% mocks. The 200-question exam defaults to 120 minutes. Parts default to 60 minutes.
 - Sectional has 15 independently assembled sets in each of 11 sections. To extract questions from a larger paper, choose its Start button and change Practice scope. Revision uses the latest eligible response per question or saved questions.
-- The 5% and 10% labels specify the intended share of stretch items, not measured difficulty. Some stems, templates, vocabulary, passages and archive items recur.
+- The 5% and 10% labels specify the intended share of stretch items. Actual difficulty can vary. Templates and vocabulary recur.
 - A marked selection counts for scoring. The deadline includes time away. Offline expiry is settled on return. Locking closes each section after confirmation and permits only the next section. Unlocked practice allows free movement.
 - Trial mode discards the attempt on exit. Data tools can remove an attempt or selectively erase unfinished work, history, timing, answer changes, revision entries, bookmarks or seen records by mock or globally.
 - The paper index uses nine supplied shifts. Classification and time targets are study estimates. A PYQ label denotes a sourced question. Some items are translated or re-typeset. The paper marks and imported practice keys are not independently certified final keys.
@@ -57,10 +65,10 @@ Run these commands from the repository root. The first three tests use synthetic
 node test-format.cjs
 node test-desk.cjs
 node test-performance.cjs
-python3 unpack.py ../MockProMax-V4.html
+python3 unpack.py ../MockProMax-V5.html
 python3 assemble.py private/desk.json
 node test-desk.cjs dist/MockProMax.html
 node test-quality.cjs dist/MockProMax.html
 ```
 
-The performance test covers first visits, revisits, time away, deadlines, score changes, target resets, legacy restore and unseen selection. With V3 or later data the quality test also exercises all 33 unseen pools and checks solution step counts and reference URL structure. With V4, pass the previous private file as a second argument to test migration, e.g. `node test-quality.cjs dist/MockProMax.html ../MockProMax-V3.html`. This checks 9,040 positions including the two pilots. The quality test checks source and topic totals, item identity, rational-option uniqueness, language passage boundaries, CSV generation and the stretch allocation. The bank test checks all scored slots, structural constraints, answer indices, source associations, language separation, scoring at both extremes, section boundaries, time accounting, backup validation and selective deletion. It does not independently solve each question. A changed bank requires a digest update and a new data version or explicit record migration before release. Do not deploy private/ or dist/.
+The performance test covers readiness sampling, attempt versus skip calculations, first visits, revisits, time away, deadlines, score changes, target resets, legacy restore and unseen selection. With V3 or later data the quality test also exercises all 33 unseen pools and checks solution step counts and reference URL structure. For V5 you can also run `node test-quality.cjs dist/MockProMax.html ../MockProMax-V4.html` to test migration from the preceding release. This checks 9,040 positions including the two pilots. The quality test checks source and topic totals, item identity, rational-option uniqueness, language passage boundaries, CSV generation and the stretch allocation. The bank test checks all scored slots, structural constraints, answer indices, source associations, language separation, scoring at both extremes, section boundaries, time accounting, backup validation and selective deletion. It does not independently solve each question. A changed bank requires a digest update and a new data version or explicit record migration before release. Do not deploy private/ or dist/.

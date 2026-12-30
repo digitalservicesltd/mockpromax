@@ -1,10 +1,10 @@
-// Structural regression checks for the private V2–V4 releases. No private fixtures are embedded.
+// Structural regression checks for the private V2–V5 releases. No private fixtures are embedded.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const read=f=>fs.readFileSync(f,'utf8');
 const html=read(process.argv[2]||'dist/MockProMax.html');
 const data=JSON.parse(html.split('id="pack" type="application/json">')[1].split('</script>')[0]);
 const {index,tests,subjects}=data;
-assert.equal(data.version,'MP2');
+assert.equal(data.version,data.release>=5?'MP5':'MP2');
 assert.equal(data.indexVersion,2);
 assert.equal(index.length,1800);
 assert.equal(tests.length,45);
@@ -104,14 +104,28 @@ if(data.release>=3){
     const q=engine.keys[ref];
     assert.ok(!used.has(q.id));used.add(q.id);
     assert.equal(q.j,j);
-    assert.equal(Math.floor((Number(ref.split('-')[0])-30)/5),l);
+    assert.equal(Math.floor((Number(ref.replace(/^v5-/,'').split('-')[0])-30)/5),l);
     seen.push(ref);
    }
   }
  }
  console.log('Checked steps, difficulty tags, reference URLs and 33 unseen drill pools passed.');
 }
-if(data.release===4){
+if(data.release>=5){
+ assert.equal(seen.size,9000);
+ assert.equal(reverse.size,9000);
+ const all=tests.flat(2);
+ assert.equal(sourceIds.size,all.filter(q=>q.source).length);
+ assert.equal(new Set(all.filter(q=>q.passage).map(q=>q.passage)).size,90);
+ assert.equal(tests.filter(p=>p[3].slice(-5).every(q=>/blank/i.test(q.s))).length,5);
+ for(const j of [0,2,5,6,7,8,9]){
+  const topics=tests.flatMap(p=>p[j]).filter(q=>q.hard).map(q=>q.t);
+  assert.ok(new Set(topics).size>=3);
+ }
+ assert.ok(Object.keys(data.archive).length>=349);
+ for(const q of all)if(q.source)assert.equal(ids.get(q.source).topic,q.t);
+}
+if(data.release>=4){
  const engine=require('./core.js')(data),checks=vm.runInNewContext(read('validation.js')+'\n;auditDescriptions');
  const all=tests.flat(2).concat(data.pilots.flat());
  for(const q of all){
@@ -145,16 +159,16 @@ if(data.release===4){
   const order=tests.slice(offset,offset+5).flatMap(p=>p[j]).filter(q=>q.check==='Order checked');
   assert.equal(new Set(order.map(q=>q.family)).size,order.length);
  }
- console.log('V4 review methods, evidence, topic drills, paragraph order and story rotation passed.');
+ console.log('V'+data.release+' review methods, evidence, topic drills, paragraph order and story rotation passed.');
  if(process.argv[3]){
   const before=JSON.parse(read(process.argv[3]).split('id="pack" type="application/json">')[1].split('</script>')[0]);
-  assert.equal(before.release,3);
+  assert.equal(before.release,data.release-1);
   const prev=require('./core.js')(before);
-  const state=engine.clean();
+  const state=prev.clean();
   let n=0;
   for(const paper of Object.values(prev.catalog)){
    const old=prev.begin(paper,120,false,false,100000);
-   delete old.edition;
+   if(before.release===3)delete old.edition;
    for(const [i,ref]of paper.refs.entries()){
     const prior=prev.keys[ref],q=engine.item(old,i);
     assert.equal(q.id,prior.id);assert.equal(q.k,prior.k);
@@ -164,7 +178,42 @@ if(data.release===4){
    old.end=old.at;state.history.push(old);
    assert.deepEqual(engine.stats(engine.detail(old)),prev.stats(prev.detail(old)));
   }
-  engine.validate(JSON.parse(JSON.stringify(state)));
-  assert.equal(n,9040);console.log('All 9,040 V3 positions, option lists and mixed scores preserved.');
+  const restored=engine.validate(JSON.parse(JSON.stringify(state)));
+  assert.equal(restored.version,data.version);
+  if(data.release>=5){
+   const oldSources=new Set(before.tests.flat(2).map(q=>q.source).filter(Boolean));
+   assert.equal(sourceIds.size-oldSources.size,173);
+   assert.equal(sourceIds.size,375);
+   assert.equal(solved.length,106);
+   for(const id of oldSources)assert.ok(sourceIds.has(id));
+   for(const [n,p]of tests.entries())for(const [j,a]of p.entries()){
+    const old=before.tests[n][j];
+    assert.deepEqual(a.map(q=>q.t),old.map(q=>q.t));
+    assert.equal(a.filter(q=>q.hard).length,old.filter(q=>q.hard).length);
+   }
+   for(const [key,q]of Object.entries(data.archive)){
+    const [paper,section,number]=key.split('-');
+    assert.deepEqual(q,before.tests[paper][section][number]);
+    assert.equal(engine.keys[key].archived,true);
+    assert.notEqual(engine.keys['v5-'+key].id,q.id);
+   }
+   const paper=Object.values(prev.catalog).find(p=>p.refs.some(ref=>data.archive[ref]));
+   const r=prev.begin(paper,120,true,false,1000);
+   state.active[r.paper]=r;
+   const ref=r.refs.find(ref=>data.archive[ref]);
+   state.pins[r.paper]=[ref];state.seen[r.paper]=[ref];
+   const j=prev.keys[ref].j;
+   const drill=prev.begin(prev.custom(j,[ref]),5,false,false,1001);
+   state.active[drill.paper]=drill;
+   const next=engine.validate(JSON.parse(JSON.stringify(state)));
+   assert.deepEqual(next.active,state.active);
+   assert.deepEqual(next.pins,state.pins);
+   assert.deepEqual(next.seen,state.seen);
+   assert.equal(engine.item(drill,0).id,prev.keys[ref].id);
+   assert.equal(engine.validate(next).version,'MP5');
+   next.active[r.paper].edition=5;
+   assert.throws(()=>engine.validate(next));
+  }
+  assert.equal(n,9040);console.log('All 9,040 previous positions, option lists and mixed scores preserved.');
  }
 }

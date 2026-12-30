@@ -191,3 +191,35 @@ sup{font-size:.74em;line-height:0}
 .keyContext{border-color:#c98929}.proofText p,.keyContext p{margin:6px 0 0;color:var(--ink);line-height:1.65}
 .reviewTools{margin-top:16px}.inlinePractice{gap:8px;flex-wrap:nowrap;justify-content:flex-end}
 @media(max-width:660px){.auditCounts{grid-template-columns:repeat(2,minmax(0,1fr))}.inlinePractice{flex-wrap:wrap}}
+
+/* Exam readiness */
+.readyIntro,.readyOverview{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.readyIntro p,.readyIntro h2,.readiness h2{margin:0}
+.readyIntro summary,.readyDetail summary{font-size:14px;color:var(--accent);font-weight:600;cursor:pointer}
+.readyIntro details{margin-top:6px}
+.readyOverview{align-items:stretch;margin:16px 0;gap:14px}
+.readyLead{flex:1 1 210px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:20px;border-radius:12px;background:#123d3a;color:#f8fffd;line-height:1.35}
+.readyLead small{color:#bcddd6;font-size:12px;font-weight:600;letter-spacing:1.1px}
+.readyLead strong{font-size:clamp(34px,4.2vw,50px);color:#ccfb99;letter-spacing:-1px}
+.readyLead strong small{font-size:16px;letter-spacing:0;color:#f0fffc}
+.readyLead span{font-size:14px}
+.readyGap{margin-top:12px;border-top:1px solid #42645e;padding-top:10px;width:100%}
+.readyParts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;flex:2 1 350px}
+.readyParts>div{background:var(--base);border-radius:10px;padding:12px 16px;display:grid;gap:2px}
+.readyParts b{font-size:20px}
+.readyParts b small{font-size:13px;font-weight:400;color:var(--muted)}
+.readyParts meter{width:100%;height:10px;accent-color:var(--accent)}
+.readyParts meter::-webkit-meter-optimum-value{background:var(--accent)}
+.readyParts meter::-moz-meter-bar{background:var(--accent)}
+.readyDetail{padding:11px 0 4px;border-top:1px solid var(--line);margin-top:16px}
+.readiness h3{font-size:16px;margin:16px 0 6px}
+.readyDetail[open] summary{margin-bottom:10px}
+.readiness .scroll{margin-bottom:8px}
+@media(max-width:530px){.readyParts>div{padding:10px}.readyOverview{gap:10px}.readyParts b{font-size:18px}}
+
+.readyLead strong small,.readyParts b small{display:inline;white-space:nowrap}
+.readyParts meter{appearance:none;background:transparent}
+.readyParts meter::-webkit-meter-bar{border:0;border-radius:4px;background:var(--line)}
+.readyParts meter::-webkit-meter-optimum-value{border-radius:4px}
+.readyParts meter::-moz-meter-bar{border-radius:4px}
+@media(max-width:560px){.readyLead{margin-bottom:8px}.compare select{margin:3px 0}.readyIntro p{margin:6px 0}}

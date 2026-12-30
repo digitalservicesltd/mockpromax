@@ -17,7 +17,7 @@ function auditDetail(q){
  const caption=hi?'उत्तर पर टिप्पणी':'Answer note';
  const flag=q.advice?'<div class="keyContext"><b>'+caption+'</b><p>'+esc(q.advice)+'</p></div>':'';
  const evidence=q.evidence?'<div class="proofText"><b>'+(hi?'गद्यांश से संकेत':'Passage evidence')+'</b>'+q.evidence.map(line=>'<p>'+esc(line)+'</p>').join('')+'</div>':'';
- const legacy=q.earlier?'<p class="checkNote">Earlier wording shown for this saved attempt. The explanation reflects the revised edition.</p>':'';
+ const legacy=q.archived?'<p class="checkNote">Original question preserved for this attempt. A new attempt on this paper uses the current bank.</p>':q.earlier?'<p class="checkNote">Earlier wording shown for this saved attempt. The explanation reflects the revised edition.</p>':'';
  return legacy+evidence+flag+'<div class="checkNote"><b>'+esc(q.audit)+'</b> · '+esc(auditDescriptions[q.audit])+'</div>'
 }
 function coveragePanel(all,arr){
@@ -63,6 +63,6 @@ function startTopic(i,n){
  p.freshLevel=n;p.topicDrill=true;p.label=N[j]+' · '+a[0].q.t+' · '+levels[n];setup(p.id)
 }
 function drillAction(a,i){
- if(db.release!==4||!newTopicSets(a).some(x=>x.length))return '';
+ if(!(db.release>=4)||!newTopicSets(a).some(x=>x.length))return '';
  return btn('New questions','offerTopic('+i+')','topicLink')
 }

@@ -37,10 +37,10 @@ function theme(){document.body.className=(attempt?'exam ':'')+(state[attempt?'ex
 function toggle(){const k=attempt?'examDark':'dark';state[k]=!state[k];if(!attempt||!attempt.trial)save();theme()}
 const themeButton=btn('','toggle()','icon','id="theme" aria-label="Switch theme"');
 function boot(data){
- storage=data.version==='MP2'?'mockpromax.v2':'mockpromax.v1';
+ storage=data.version==='MP5'?'mockpromax.v5':data.version==='MP2'?'mockpromax.v2':'mockpromax.v1';
  db=data;engine=createEngine(data);Q=engine.keys;N=engine.names;sources=Object.fromEntries(db.index.map(x=>[x.id,x]));state=engine.clean();
  try{
-  const saved=localStorage.getItem(storage);
+  const saved=localStorage.getItem(storage)||(data.version==='MP5'?localStorage.getItem('mockpromax.v2'):null);
   if(saved)try{state=engine.validate(JSON.parse(saved));for(const r of Object.values(state.active))if(!r.hidden)r.hidden=true}catch(e){conflict=true;throw e}
  }
  catch(e){problem=true;toast('Could not read local records. Check backups in Data.')}
@@ -53,7 +53,7 @@ async function loadPrivate(file){
   if(!m)throw Error();
   const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(m[1]));
   const digest=Array.from(new Uint8Array(h),b=>b.toString(16).padStart(2,'0')).join('');
-  if(digest!=='53e35b7f49e6eeba597292049ccdd5a7d88eea6dba3c6ff5e35c9c4de2943fd9'&&digest!=='dc0d04415314b03a6c4e59765daf58d3d43ac99d8a1dc9d16ef6b1d02a83cd9f'&&digest!=='9eaf8209e93ef717348090b6a55219d84a210b898c35b14e6dea41a9090a4140'&&digest!=='cf2efbe00e4a4fa1d9b34ce0268bb67ae4410c3759079e02362b0e40a1a4aaba')throw Error();
+  if(digest!=='7bf43c2bb4f98cca5f51596ffe48709b3f3e9fd9ddfe42ddb7000086d0a3588a'&&digest!=='53e35b7f49e6eeba597292049ccdd5a7d88eea6dba3c6ff5e35c9c4de2943fd9'&&digest!=='dc0d04415314b03a6c4e59765daf58d3d43ac99d8a1dc9d16ef6b1d02a83cd9f'&&digest!=='9eaf8209e93ef717348090b6a55219d84a210b898c35b14e6dea41a9090a4140'&&digest!=='cf2efbe00e4a4fa1d9b34ce0268bb67ae4410c3759079e02362b0e40a1a4aaba')throw Error();
   boot(JSON.parse(m[1]))
  }catch(e){toast('Choose the matching original MockProMax HTML file, or open it directly.')}
 }
@@ -260,10 +260,10 @@ function analysis(){
  if(!ids.includes(modeFilter))modeFilter='*';
  const runs=selectedRuns(),all=runs.flatMap(engine.detail);
  if(!runs.length&&state.history.length)return setPage(comparisonControls(ids)+box('No attempts in this group','<p>Select another group or choose All.</p>'));
- if(!all.length)return setPage(box('Performance','<p>Submit a saved attempt to see your time, accuracy and score trends.</p>'+btn('Choose a mock',"nav('library')",'solid')));
+ if(!all.length)return setPage(readinessPanel([])+box('Performance','<p>Submit a saved attempt to see your time, accuracy and score trends.</p>'+btn('Choose a mock',"nav('library')",'solid')));
  const sorted=group(all,x=>N[x.q.j]+' · '+x.q.t).map(([k,rs])=>({k,s:engine.stats(rs),w:rs.filter(x=>x.score<0).length,over:rs.filter(x=>x.slow).length,count:rs.length})).sort((a,b)=>(b.w-a.w)||(b.over-a.over));
  const latest=runs.slice(0,12).reverse();
- setPage(`${comparisonControls(ids)}${overallReport(all,runs)}
+ setPage(`${comparisonControls(ids)}${readinessPanel(runs)}${overallReport(all,runs)}
  ${box('Net score trend',`<div class="trend">${latest.map(r=>{const pc=percentNet(r);return btn('<strong>'+pc+'%</strong><i style="height:'+Math.max(3,Math.abs(pc))+'px"></i><small>'+new Date(r.end).toLocaleDateString('en-IN',{day:'numeric',month:'short'})+'</small>','review(state.history['+state.history.indexOf(r)+'])',pc<0?'red':'good','title="'+name(paperFor(r))+'"')}).join('')}</div><p>Latest ${latest.length} attempts, oldest first. Bar height shows the size of the percentage. Red shows a negative score. Percentages include the penalty. Select an attempt to review it.</p>`)}
  ${box('Section totals',byTopic(all,true))}
  ${box('Topics to review',table(['Topic','Questions','Accuracy','Wrong','Skipped','Slow','Net'],sorted.map(x=>[esc(x.k),x.count,pct(x.s.acc),x.w,x.s.skip,x.over,x.s.net])))}
@@ -298,7 +298,7 @@ function dataView(){
  const label=id=>id[0]==='W'?'Review · '+N[+id.slice(1)]:name(engine.get(id));
  const fields=[['active','Unfinished attempts'],['history','Submitted scores and answer details'],['time','Timing details only'],['changes','Answer changes, marks and visit counts'],['notes','Mistake labels and notes'],['weak','Existing entries in automatic revision queues'],['pins','Questions saved for revision'],['seen','Seen-question records']];
  if(scope==='*')fields.push(['theme','Theme settings'],['targets','Personal score targets']);
- setPage(box('Your local records',`<p>${db.version==='MP2'?'V2 and V3 backups can be imported into V4. Keep a backup from the original version. Use the original file to review V1 records. ':''}Keep using the same browser profile and file location. Clearing browser data can erase records. Export before moving or replacing the app.</p><div class="row">${btn(ic('down')+' Export backup','backup()','solid')}${btn('Restore backup',"$('#restore').click()")}</div>`)+box('Selective reset',`<label>Apply to<select onchange="scope=this.value;dataView()"><option value="*">All mocks</option>${ids.map(id=>'<option value="'+id+'" '+(id===scope?'selected':'')+'>'+label(id)+'</option>').join('')}</select></label><p>Only checked items will be removed. Scores depend on submitted answers. Deleting them also removes their timing and automatic analysis. Extracted sections have separate records.</p>${fields.map(([k,v])=>'<label class="check"><input type="checkbox" name="erase" value="'+k+'">'+v+'</label>').join('')}<div class="row">${btn('Review reset','askReset()','danger')}${btn('Select everything',"document.querySelectorAll('[name=erase]').forEach(el=>el.checked=true)")}</div>`))
+ setPage(box('Your local records',`<p>${db.version==='MP5'?'Use Export backup before changing devices or versions. V2, V3 and V4 backups can be restored here. Previous attempts keep their original questions. V5 saves separately. ':db.version==='MP2'?'V2 and V3 backups can be imported into V4. Keep a backup from the original version. Use the original file to review V1 records. ':''}Keep using the same browser profile and file location. Clearing browser data can erase records. Export before moving or replacing the app.</p><div class="row">${btn(ic('down')+' Export backup','backup()','solid')}${btn('Restore backup',"$('#restore').click()")}</div>`)+box('Selective reset',`<label>Apply to<select onchange="scope=this.value;dataView()"><option value="*">All mocks</option>${ids.map(id=>'<option value="'+id+'" '+(id===scope?'selected':'')+'>'+label(id)+'</option>').join('')}</select></label><p>Only checked items will be removed. Scores depend on submitted answers. Deleting them also removes their timing and automatic analysis. Extracted sections have separate records.</p>${fields.map(([k,v])=>'<label class="check"><input type="checkbox" name="erase" value="'+k+'">'+v+'</label>').join('')}<div class="row">${btn('Review reset','askReset()','danger')}${btn('Select everything',"document.querySelectorAll('[name=erase]').forEach(el=>el.checked=true)")}</div>`))
 }
 function askReset(){
  const selected=Array.from(document.querySelectorAll('[name=erase]:checked'));
@@ -311,7 +311,7 @@ $('#restore').onchange=async function(){
  try{
   if(file.size>16000000)throw Error();
   const input=JSON.parse(await file.text());
-  if(input&&['MP1','MP2'].includes(input.version)&&input.version!==db.version)return toast('Open the matching V'+input.version.slice(-1)+' HTML to restore this backup.');
+  if(input&&['MP1','MP2','MP5'].includes(input.version)&&input.version!==db.version&&!(input.version==='MP2'&&db.version==='MP5'))return toast('Use the original HTML that created this backup.');
   const next=engine.validate(input);for(const r of Object.values(next.active))r.hidden=true;
   openModal('Replace local records?',`<p>Incoming backup · ${next.history.length} attempts · ${Object.keys(next.active).length} unfinished. This replaces the current local records.</p>${btn('Cancel','closeModal()')}${btn('Export current','backup()')}${btn('Restore','','danger')}`);
   $('#modal .danger').onclick=()=>{try{localStorage.setItem(storage,JSON.stringify(next))}catch(e){return toast('Restore failed. Storage unavailable or full.')};conflict=false;problem=false;state=next;scope='*';nav('library');toast('Backup restored.')}

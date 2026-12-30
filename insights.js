@@ -4,7 +4,7 @@ let sourceOnly=false,lens=0, paperShift='', difficulty='', refQuery='', checkFil
 const methods={
  'Teaching review':'The teaching decision was checked against the classroom objective and alternatives.',
  'Fact review':'The answer and alternatives were checked against a reviewed fact list. Selected entries include reading links.',
- 'Passage review':'Reviewed against the supplied passage and its keyed answer.',
+ 'Passage review':'Reviewed in context against the passage or the grammar of the completed sentence.',
  'Solved PYQ':'Worked through from the supplied mathematics question and compared with the marked option. Wording and notation may be clarified.',
  'Recalculated':'The displayed inputs were evaluated again with a separate calculation or pattern check.',
  'Enumerated':'The valid arrangements were enumerated to check that the answer is unique.',
@@ -60,7 +60,7 @@ function weights(rows){
  }))+'<p>Start with the easy and moderate questions when time is tight. The mix does not predict your score.</p>')
 }
 function sourceItems(){
- return new Map(Object.values(Q).filter(q=>q.source).map(q=>[q.source,q]))
+ return new Map(Object.values(Q).filter(q=>q.source&&!q.archived).map(q=>[q.source,q]))
 }
 function showIndex(){
  const sourceItemsCached=sourceItems();
@@ -110,7 +110,7 @@ function checks(){
   return [list.length?btn(esc(k),"checkFilter='"+k+"';checks();document.getElementById('checkList').scrollIntoView()",'topicLink'):esc(k),countText(a.length),list.length,unique(list)]
  }))+'<p>Numbers recalculated from the question and constraints checked by enumeration are listed separately from source keys and rule checks. Review labels describe the check performed. A marked PDF choice can differ from the final official key.</p>')+
  box('Find questions · '+esc(N[auditJ]),'<div class="row tools">'+selectMenu('All methods',freq(arr,q=>q.check).map(([k])=>k),checkFilter,'checkFilter=this.value;checks()')+'<small>Answers stay hidden until you submit a test.</small></div><div id="checkList"></div>')+
- box('Repeat counting','<p>Identity uses the prompt, answer, passage and chart. Spelling and odd-group tasks also use the option set. Changing only the option order counts as a repeat. The same method can appear with different numbers or wording.</p><p>Each practice set has distinct questions. Some PYQs and archive passages return in other sets. The +5% and +10% labels refer to the share of stretch questions, not measured difficulty. D5 and Teaching share their allocation.</p>');
+ box('Repeat counting','<p>Identity uses the prompt, answer, passage and chart. Spelling and odd-group tasks also use the option set. Changing only the option order counts as a repeat. The same method can appear with different numbers or wording.</p><p>Each practice set has distinct questions. '+(db.release>=5?'The 210 scored sets have no repeated item IDs. A shared passage has five questions in one set.':'Some PYQs and archive passages return in other sets.')+' The +5% and +10% labels indicate the share of stretch questions. Actual difficulty can vary. D5 and Teaching share their allocation.</p>');
  const list=[];
  db.tests.forEach((p,n)=>p[auditJ].forEach((q,i)=>{
   if(checkFilter&&q.check!==checkFilter)return;

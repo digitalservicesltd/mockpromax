@@ -56,3 +56,36 @@ const goals=restore(state);
 goals.targets=[65,45];assert.deepEqual(restore(goals).targets,[65,45]);
 engine.erase(goals,'*',['targets']);assert.equal(restore(goals).targets,undefined);
 goals.targets=[105,50];assert.throws(()=>restore(goals));
+
+const readLocal=f=>fs.readFileSync(__dirname+'/'+f,'utf8');
+const {readinessSample,readinessStats}=vm.runInNewContext(readLocal('performance.js')+'\n'+readLocal('readiness.js')+'\n;({readinessSample,readinessStats})',{engine,sum});
+function timedFull(number,idx,correct,wrong){
+ const p=engine.get('Full'+number),start=idx*10000000;
+ const r=engine.begin(p,120,true,false,start);
+ r.at=r.end=r.deadline;
+ r.rows.forEach((x,i)=>{
+  const key=engine.keys[r.refs[i]].k;
+  x.a=i<correct?key:i<correct+wrong?(key+1)%4:-1;
+  x.reason=i===correct?4:0;
+  x.m=i<correct?4000:50000;
+ });
+ return r
+}
+const basic=[timedFull(0,1,80,20),timedFull(1,2,100,20),timedFull(2,3,120,20)];
+const raw=[...basic,timedFull(0,5,200,0),timedFull(3,9,0,0)];
+for(const props of [{locked:false},{trial:true},{paper:'Full4.1'},{deadline:100},{start:undefined},{end:undefined}])raw.unshift({...timedFull(4,8,155,2),...props});
+const sample=readinessSample(raw),windowStats=readinessStats(sample);
+assert.deepEqual([...sample.map(s=>s.r.paper)],['Full2','Full1','Full0']);
+assert.equal(windowStats.full,95);
+assert.equal(windowStats.a,100);
+assert.equal(windowStats.b,0);
+assert.equal(windowStats.math,0);
+assert.equal(windowStats.teach,0);
+assert.equal(windowStats.bands[0].skipDelta,-300);
+assert.equal(windowStats.bands[1].skipDelta,15);
+assert.equal(windowStats.bands[2].skipDelta,.75);
+assert.ok(windowStats.weak.length>0);
+assert.equal(readinessSample(Array.from({length:7},(_,i)=>timedFull(i,i,30,10))).length,5);
+basic[0].hideWeak=true;basic[1].rows[100].away=500;basic[1].rows[101].away=null;
+assert.equal(readinessStats(readinessSample(basic)).bands[1].n,38);
+console.log('Passed readiness median, part scores, distinct first runs, skip effects, timing exclusions and revision reset.');

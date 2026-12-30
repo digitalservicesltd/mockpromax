@@ -5,7 +5,10 @@ function createEngine(db) {
  const keys=Object.create(null), byQ=Object.create(null);
  const all=Array.from({length:11},(_,i)=>i), range=i=>i===0?all.slice(0,5):i===1?all.slice(5):all;
  const items=(test,j,arr)=>arr.map((q,k)=>{
-  const ref=test+'-'+j+'-'+k;
+  const base=test+'-'+j+'-'+k, old=db.archive&&db.archive[base];
+  // A saved response always points to the edition actually attempted.
+  const ref=old?'v5-'+base:base;
+  if(old)keys[base]={...old,j,ref:base,archived:true};
   keys[ref]={...q,j,ref};
   if(!byQ[q.id])byQ[q.id]=ref;
   return ref;
@@ -133,7 +136,8 @@ function createEngine(db) {
  }
  function validate(x){
   const fail=()=>{throw Error('Invalid or incompatible backup')};
-  if(!x||x.version!==db.version||!Array.isArray(x.history))fail();
+  const legacy=db.version==='MP5'&&x&&x.version==='MP2';
+  if(!x||(!legacy&&x.version!==db.version)||!Array.isArray(x.history))fail();
   if(x.targets!=null&&(!Array.isArray(x.targets)||x.targets.length!==2||x.targets.some(t=>!Number.isInteger(t*4)||typeof t!=='number'||t<0||t>100)))fail();
   const validId=id=>typeof id==='string'&&(/^(?:A|B|Full)\d{1,2}(?:\.\d{1,2})?$|^S\d{1,2}_\d{1,2}$|^P[01]$|^W(?:10|[0-9])$/.test(id))&&(id[0]==='W'||!!get(id));
   for(const field of ['active','seen','pins']){
@@ -146,13 +150,19 @@ function createEngine(db) {
   }
   const safe=t=>Number.isSafeInteger(t)&&t>=0;
   for(const r of Object.values(x.active).concat(x.history)){
-   if(r.edition!=null&&(!safe(r.edition)||r.edition>4))fail();
+   if(r.edition!=null&&(!safe(r.edition)||r.edition>(db.release>=5&&!legacy?5:4)))fail();
    if(r.topicDrill!=null&&(r.topicDrill!==true||r.freshLevel==null))fail();
    if(r.freshLevel!=null&&(r.paper[0]!=='W'||![0,1,2].includes(r.freshLevel)))fail();
    if([r.minimal,r.noChanges].some(v=>v!=null&&typeof v!=='boolean'))fail();
    if(r.hidden!=null&&typeof r.hidden!=='boolean')fail();
    if(!validId(r.paper)||!Array.isArray(r.rows)||!r.rows.length||r.rows.length>200||!Array.isArray(r.refs)||r.refs.length!==r.rows.length||r.refs.some(ref=>typeof ref!=='string'||!keys[ref]))fail();
-   if(r.paper[0]!=='W'?get(r.paper).refs.join()!==r.refs.join():r.refs.some(ref=>keys[ref].j!==Number(r.paper.slice(1))))fail();
+   if(r.paper[0]==='W'){
+    if(r.refs.some(ref=>keys[ref].j!==Number(r.paper.slice(1))))fail();
+   }else{
+    const expected=get(r.paper).refs;
+    const earlier=db.release>=5&&!(r.edition>=5);
+    if(expected.length!==r.refs.length||expected.some((ref,i)=>(earlier?ref.replace(/^v5-/,''):ref)!==r.refs[i]))fail();
+   }
    if(!safe(r.pos)||r.pos>=r.rows.length||!safe(r.cur)||!section(r)[r.cur]||r.pos<section(r)[r.cur].start||r.pos>=section(r)[r.cur].end)fail();
    if(!r.end&&(!safe(r.at)||!safe(r.deadline)||!safe(r.start)||r.start>r.at||r.at>r.deadline))fail();
    if(r.end&&!safe(r.end))fail();
@@ -164,7 +174,7 @@ function createEngine(db) {
    }
   }
   if(x.history.some(r=>!r.end))fail();
-  return x
+  return legacy?{...x,version:db.version}:x
  }
  return {keys,names,byQ,get,item,custom,catalog,fresh,begin,go,answer,section,charge,visibility,detail,stats,clean,erase,validate}
 }
