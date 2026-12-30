@@ -223,3 +223,122 @@ sup{font-size:.74em;line-height:0}
 .readyParts meter::-webkit-meter-optimum-value{border-radius:4px}
 .readyParts meter::-moz-meter-bar{border-radius:4px}
 @media(max-width:560px){.readyLead{margin-bottom:8px}.compare select{margin:3px 0}.readyIntro p{margin:6px 0}}
+/* Practice overview */
+.menuOpen{display:none}
+.phoneNav{display:grid;gap:8px}.phoneNav button{justify-content:flex-start}.phoneNav .selected{color:var(--accent);background:var(--tint)}
+.deskHero{padding:25px 31px}.deskHero h1{font-size:clamp(34px,3.6vw,48px)}.deskHero p{margin:10px 0 18px}
+.deskHero .eyebrow{margin-bottom:10px}.deskHero .lime{min-height:42px}.deskHero canvas{width:56%}
+.formats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:16px 0 26px}
+.formats button{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:12px 4px;text-align:left;padding:17px 15px;border-radius:12px;letter-spacing:-.15px}
+.formats small{font-size:12px}.formats .selected{background:var(--tint);border-color:var(--accent);color:var(--accent)}
+.formats .selected small{color:inherit}.formats i{grid-column:1/-1;background:var(--line);height:4px;border-radius:4px;overflow:hidden}
+.formats i span{display:block;background:var(--good);height:100%}.formats .selected i{background:#699a883b}
+#sets .choose small{margin-top:3px}
+.lastScore,.reviewLink{border:none;color:var(--accent);background:var(--tint);padding:7px 10px;min-height:32px;font-size:13px}
+.lastScore:hover,.reviewLink:hover{text-decoration:underline}
+.libraryFoot{margin-top:10px}.libraryFoot button{padding:4px}
+.resumeCard{padding:14px 22px;border-color:#80b4a6}.resumeCard small{margin-top:3px}.resumeCard small b{color:var(--accent)}
+.setupStats{display:grid;grid-template-columns:repeat(4,1fr);border-radius:10px;padding:13px;background:var(--base);margin:15px 0}
+.setupStats>div{text-align:center}.setupStats>div+div{border-left:1px solid var(--line)}
+.setupStats b{font-size:19px}.setupStats small{font-size:12px}
+.setupFields{display:grid;grid-template-columns:1fr 104px;gap:12px}
+.setupFields label:only-child{grid-column:1/-1}
+.setupFields label{min-width:0}.setupFields label>*{height:42px;padding:8px;margin-bottom:6px}
+.sectionOrder,#paceInfo{font-size:13px;margin:5px 0 14px}
+.runOptions{padding:3px 0;border-top:1px solid var(--line)}
+#paceInfo{background:var(--tint);color:var(--accent);border-radius:7px;padding:9px 12px}
+#modal{overscroll-behavior:contain}
+.examClock b{min-width:91px}.caution{color:#9b5709}.dark .caution{color:#ffd089}
+.checkClock{padding:9px 14px;background:var(--examTint);font-size:14px;border-radius:8px}
+.checkClock b{font-size:16px}.flagRow{margin:10px 0 16px}.flagRow>b{font-size:13px}
+.flagRow>div{display:flex;gap:7px;flex-wrap:wrap;margin-top:6px}.flagRow .qnum{min-width:36px;min-height:36px}
+.noGap .flagRow button{margin:3px}.examTotals{margin:10px 0 16px}
+.examTotals td,.examTotals th{padding:6px 4px;font-size:13px}.examTotals td:not(:first-child){text-align:center}
+.examTotals .reviewLink{padding:5px 8px;background:var(--fade);text-align:left}
+.examTotals .blocked{display:flex;align-items:center;justify-content:space-between;margin-right:8px;color:var(--muted)}
+.examTotals .blocked small{font-size:11px}.endActions{margin-top:15px}
+/* Result navigation and time map */
+.shortcuts{margin:14px 0;gap:7px}.shortcuts button{font-size:13px;min-height:35px;padding:8px 12px}
+.filterChip b{color:var(--accent);margin-left:4px}
+#timeMap h2,.panel>.row h2{margin:0}
+.mapSections{display:flex;flex-wrap:wrap;gap:5px;margin:13px 0;border-bottom:1px solid var(--line);padding-bottom:13px}
+.mapSections button{font-size:12px;min-height:32px;border-radius:7px;padding:6px 9px;background:var(--base);color:var(--muted);border-color:transparent}
+.mapSections b{color:var(--red);margin-left:2px}.mapSections button.selected,.mapSections button:hover{background:var(--tint);border-color:var(--accent);color:var(--accent)}
+.mapTitle{margin:16px 0 13px}.mapTitle strong{display:block;font-size:16px;margin-bottom:2px}
+.timeGrid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:7px}
+.timeCell{padding:9px 3px 12px;display:block;position:relative;overflow:hidden;color:var(--muted);border-radius:8px;background:var(--base);font-size:12px}
+.timeCell span{display:block;font-size:12px;font-weight:500}.timeCell strong{display:block;font-size:14px;margin-top:4px;font-weight:650}
+.timeCell i{position:absolute;left:0;bottom:0;height:3px;background:currentColor}
+.timeCell.right{background:var(--tint);color:var(--good);border-color:transparent}
+.timeCell.wrong{color:var(--red);background:#fff0ee;border-color:#f7d7d3}
+.dark .timeCell.wrong{background:#4b3034;border-color:#674648}
+.timeCell.flagged:after{content:"";position:absolute;right:4px;top:4px;width:6px;height:6px;background:#c88815;border-radius:50%}
+.timeCell:hover{box-shadow:inset 0 0 0 1px currentColor}.mapLegend{margin:13px 0 7px;font-size:13px;color:var(--muted)}
+.flagLabel{color:#995905}.dark .flagLabel{color:#f6c265}
+.issueList{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.issueList button{display:grid;grid-template-columns:auto 1fr auto 16px;text-align:left;padding:11px 14px;font-size:13px;gap:12px}
+.issueList button>b,.issueList svg{color:var(--accent)}.issueList small{font-size:12px;font-weight:400;margin-top:3px}
+.solutionIntro{margin:14px 0 0;font-size:13px;color:var(--muted)}.solution .stepper{border-top:1px solid var(--line);padding-top:10px}
+#solutionHead,.solution,#timeMap{scroll-margin:15px}#solutionHead small{display:inline;letter-spacing:0;font-weight:500}
+.solution .stepper button{margin:0 0 6px;font-size:13px}
+.noGap .mapSections button,.noGap .shortcuts button{margin:2px}
+@media(max-width:1200px){
+ .formats button{display:flex;flex-direction:column;text-align:left;align-items:flex-start;padding:12px;gap:4px}
+ .formats small{margin-top:4px}.formats i{width:100%;margin-top:5px}.issueList{grid-template-columns:1fr}
+ .timeGrid{gap:5px}
+}
+@media(max-width:980px){
+ .shell aside{padding:11px 16px}.shell nav{display:none}.menuOpen{display:inline-flex;background:transparent;border-color:#4f6968;color:#fff;min-height:34px}
+ .formats button{padding:10px}.deskHero canvas{right:-5%;width:58%}
+}
+@media(max-width:760px){
+ .deskHero{padding:21px}.deskHero h1{font-size:30px;letter-spacing:-1px}.deskHero canvas{width:72%;right:-17%;opacity:.44}
+ .deskHero .row{gap:10px}.deskHero .row span{font-size:12px}
+ .formats{gap:6px;margin:11px 0 18px;grid-template-columns:repeat(6,1fr)}
+ .formats button{grid-column:span 2;font-size:13px;gap:0;padding:10px}
+ .formats button:nth-last-child(-n+2){grid-column:span 3}
+ .formats i{height:3px}
+ .formats small{font-size:11px}.libraryFoot small{margin:7px 0 0}
+ .paperRow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:7px 2px}
+ .paperRow .grow,.paperRow .lastScore{grid-column:1}
+ .paperRow .lastScore{grid-row:2;width:max-content;min-height:26px;font-size:12px}
+ .paperRow button.icon{grid-column:2;grid-row:1}.paperRow button.open{grid-column:3;grid-row:1}
+ .paperRow .fileicon,.paperRow .record{display:none}.noGap .paperRow>*+*,.noGap .choose.row>*+*{margin-left:0}
+ .choose .pills{margin-top:6px}#sets .choose{gap:5px}#sets .choose small{font-size:12px}
+ .choose h2{font-size:18px}.resumeCard{padding:12px}.resumeCard button{margin-top:6px}
+ .timeGrid{grid-template-columns:repeat(5,minmax(0,1fr))}.timeCell strong{font-size:12px}.timeCell span{font-size:11px}
+ .mapSections button{font-size:12px}.mapLegend{gap:6px;font-size:12px}.mapTitle{gap:5px}.issueList button{padding:10px;gap:8px}
+ .solution{padding:6px 12px}.solution .stepper{flex-wrap:nowrap;gap:2px}.solution .stepper button{padding:7px 9px;font-size:12px}
+ .noGap .stepper button+button{margin-left:4px}#solutionHead .row{gap:6px}
+ #solutionHead select{font-size:13px;padding:9px}
+ .noGap #timeMap .row>div,.noGap #solutionHead .row,.noGap #solutionHead select,.noGap .mapTitle button{margin:4px 2px 4px 0}
+ #modal{padding:16px;width:95vw}
+ .examShell .examClock b{min-width:78px}
+ .examTotals td,.examTotals th,.examTotals .reviewLink{font-size:12px;white-space:normal}
+ .examTotals .blocked{display:block;margin:0}
+ .noGap .examActions.row>*+*{margin-left:1px}.noGap .examActions .examClock svg{margin-right:5px}
+ .examShell .tabs{scrollbar-width:none}.examShell .tabs::-webkit-scrollbar{display:none}
+}
+@media(max-width:400px){
+ .deskHero h1{font-size:clamp(23px,7.1vw,28px)}.deskHero{padding:17px}
+ .deskHero p{font-size:12px}.deskHero .lime{padding:10px 12px}
+ .formats button{padding:9px;font-size:12px}.formats small{font-size:11px}
+ .timeGrid{gap:4px}.timeCell{padding:9px 1px 10px}
+ .setupFields{grid-template-columns:1fr 80px;gap:8px}
+ .setupStats{padding:10px 2px}.setupStats small{font-size:11px}
+ .flagRow>div{gap:6px}.flagRow .qnum{min-width:33px;min-height:33px}
+ .examShell .examClock svg{display:none}.examShell .examActions{flex-wrap:nowrap}
+ .examShell footer button{font-size:12px}
+}
+.restoreActions{margin-top:18px}
+#toast{pointer-events:none}
+.exam #toast:not(:empty){bottom:auto;top:88px}
+@media(max-width:520px){
+ .lockActions,.restoreActions{display:grid;grid-template-columns:1fr}
+ .noGap .lockActions button,.noGap .restoreActions button{margin-left:0}
+ .lockActions button{min-height:40px}
+ #modal .examTotals button{padding:6px}
+ .checkClock{position:sticky;top:-16px;z-index:2}
+ .issueList button{grid-template-columns:auto 1fr auto}
+ .issueList button svg{display:none}
+}

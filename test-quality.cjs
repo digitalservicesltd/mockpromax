@@ -1,10 +1,10 @@
-// Structural regression checks for the private V2–V5 releases. No private fixtures are embedded.
+// Structural regression checks for the private V2–V6 releases. No private fixtures are embedded.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const read=f=>fs.readFileSync(f,'utf8');
 const html=read(process.argv[2]||'dist/MockProMax.html');
 const data=JSON.parse(html.split('id="pack" type="application/json">')[1].split('</script>')[0]);
 const {index,tests,subjects}=data;
-assert.equal(data.version,data.release>=5?'MP5':'MP2');
+assert.equal(data.version,data.release>=5?'MP'+data.release:'MP2');
 assert.equal(data.indexVersion,2);
 assert.equal(index.length,1800);
 assert.equal(tests.length,45);
@@ -104,7 +104,7 @@ if(data.release>=3){
     const q=engine.keys[ref];
     assert.ok(!used.has(q.id));used.add(q.id);
     assert.equal(q.j,j);
-    assert.equal(Math.floor((Number(ref.replace(/^v5-/,'').split('-')[0])-30)/5),l);
+    assert.equal(Math.floor((Number(ref.replace(/^(?:v[56]-)+/,'').split('-')[0])-30)/5),l);
     seen.push(ref);
    }
   }
@@ -173,6 +173,11 @@ if(data.release>=4){
     const prior=prev.keys[ref],q=engine.item(old,i);
     assert.equal(q.id,prior.id);assert.equal(q.k,prior.k);
     assert.equal(q.s,prior.s);assert.deepEqual(q.o,prior.o);
+    if(data.release>=6){
+     assert.deepEqual(q.passage,prior.passage);
+     assert.deepEqual(q.chart,prior.chart);
+     assert.equal(q.e,prior.e);
+    }
     old.rows[i].a=(i%5)-1;n++;
    }
    old.end=old.at;state.history.push(old);
@@ -182,7 +187,7 @@ if(data.release>=4){
   assert.equal(restored.version,data.version);
   if(data.release>=5){
    const oldSources=new Set(before.tests.flat(2).map(q=>q.source).filter(Boolean));
-   assert.equal(sourceIds.size-oldSources.size,173);
+   assert.equal(sourceIds.size-oldSources.size,data.release===5?173:0);
    assert.equal(sourceIds.size,375);
    assert.equal(solved.length,106);
    for(const id of oldSources)assert.ok(sourceIds.has(id));
@@ -191,16 +196,25 @@ if(data.release>=4){
     assert.deepEqual(a.map(q=>q.t),old.map(q=>q.t));
     assert.equal(a.filter(q=>q.hard).length,old.filter(q=>q.hard).length);
    }
-   for(const [key,q]of Object.entries(data.archive)){
-    const [paper,section,number]=key.split('-');
+   const prior=data.release===6?data.archive6:data.archive;
+   assert.ok(Object.keys(prior).length);
+   for(const [key,q]of Object.entries(prior)){
+    const [paper,section,number]=key.replace(/^v5-/,'').split('-');
     assert.deepEqual(q,before.tests[paper][section][number]);
     assert.equal(engine.keys[key].archived,true);
-    assert.notEqual(engine.keys['v5-'+key].id,q.id);
+    const revised=engine.keys['v'+data.release+'-'+key];
+    if(data.release===6){
+     assert.equal(revised.t,q.t);
+     assert.equal(!!revised.hard,!!q.hard);
+     assert.equal(revised.source,q.source);
+     if(q.source){assert.equal(revised.k,q.k);assert.equal(revised.id,q.id);assert.ok(revised.typed)}
+     else assert.notEqual(revised.id,q.id);
+    }else assert.notEqual(revised.id,q.id);
    }
-   const paper=Object.values(prev.catalog).find(p=>p.refs.some(ref=>data.archive[ref]));
+   const paper=Object.values(prev.catalog).find(p=>p.refs.some(ref=>prior[ref]));
    const r=prev.begin(paper,120,true,false,1000);
    state.active[r.paper]=r;
-   const ref=r.refs.find(ref=>data.archive[ref]);
+   const ref=r.refs.find(ref=>prior[ref]);
    state.pins[r.paper]=[ref];state.seen[r.paper]=[ref];
    const j=prev.keys[ref].j;
    const drill=prev.begin(prev.custom(j,[ref]),5,false,false,1001);
@@ -210,8 +224,8 @@ if(data.release>=4){
    assert.deepEqual(next.pins,state.pins);
    assert.deepEqual(next.seen,state.seen);
    assert.equal(engine.item(drill,0).id,prev.keys[ref].id);
-   assert.equal(engine.validate(next).version,'MP5');
-   next.active[r.paper].edition=5;
+   assert.equal(engine.validate(next).version,data.version);
+   next.active[r.paper].edition=data.release;
    assert.throws(()=>engine.validate(next));
   }
   assert.equal(n,9040);console.log('All 9,040 previous positions, option lists and mixed scores preserved.');

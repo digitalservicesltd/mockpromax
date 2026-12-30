@@ -7,7 +7,9 @@ function createEngine(db) {
  const items=(test,j,arr)=>arr.map((q,k)=>{
   const base=test+'-'+j+'-'+k, old=db.archive&&db.archive[base];
   // A saved response always points to the edition actually attempted.
-  const ref=old?'v5-'+base:base;
+  const ref5=old?'v5-'+base:base,prior=db.archive6&&db.archive6[ref5];
+  const ref=prior?'v6-'+ref5:ref5;
+  if(prior)keys[ref5]={...prior,j,ref:ref5,archived:true};
   if(old)keys[base]={...old,j,ref:base,archived:true};
   keys[ref]={...q,j,ref};
   if(!byQ[q.id])byQ[q.id]=ref;
@@ -110,7 +112,9 @@ function createEngine(db) {
   return r.refs.map((ref,i)=>{
    const q=item(r,i),x=r.rows[i],a=x.a,score=a===-1?0:a===q.k?1:-.25;
    const first=(x.c||[]).find(v=>v[0]>=0);
-   return {...x,q,i,ref,score,slow:x.m!=null&&x.m>q.m*1000,lost:first&&first[0]===q.k&&score<0,won:first&&first[0]!==q.k&&score===1};
+   // The deadline counts every second. Pace excludes only observed time away.
+   const activeMs=x.m==null?null:Math.max(0,x.m-(x.away||0));
+   return {...x,q,i,ref,score,activeMs,slow:activeMs!=null&&activeMs>q.m*1000,lost:first&&first[0]===q.k&&score<0,won:first&&first[0]!==q.k&&score===1};
   })
  }
  function stats(xs){
@@ -136,7 +140,7 @@ function createEngine(db) {
  }
  function validate(x){
   const fail=()=>{throw Error('Invalid or incompatible backup')};
-  const legacy=db.version==='MP5'&&x&&x.version==='MP2';
+  const legacy=x&&((db.release>=5&&x.version==='MP2')||(db.release>=6&&x.version==='MP5'));
   if(!x||(!legacy&&x.version!==db.version)||!Array.isArray(x.history))fail();
   if(x.targets!=null&&(!Array.isArray(x.targets)||x.targets.length!==2||x.targets.some(t=>!Number.isInteger(t*4)||typeof t!=='number'||t<0||t>100)))fail();
   const validId=id=>typeof id==='string'&&(/^(?:A|B|Full)\d{1,2}(?:\.\d{1,2})?$|^S\d{1,2}_\d{1,2}$|^P[01]$|^W(?:10|[0-9])$/.test(id))&&(id[0]==='W'||!!get(id));
@@ -150,7 +154,7 @@ function createEngine(db) {
   }
   const safe=t=>Number.isSafeInteger(t)&&t>=0;
   for(const r of Object.values(x.active).concat(x.history)){
-   if(r.edition!=null&&(!safe(r.edition)||r.edition>(db.release>=5&&!legacy?5:4)))fail();
+   if(r.edition!=null&&(!safe(r.edition)||r.edition>(x.version==='MP2'?4:x.version==='MP5'?5:db.release||4)))fail();
    if(r.topicDrill!=null&&(r.topicDrill!==true||r.freshLevel==null))fail();
    if(r.freshLevel!=null&&(r.paper[0]!=='W'||![0,1,2].includes(r.freshLevel)))fail();
    if([r.minimal,r.noChanges].some(v=>v!=null&&typeof v!=='boolean'))fail();
@@ -160,8 +164,12 @@ function createEngine(db) {
     if(r.refs.some(ref=>keys[ref].j!==Number(r.paper.slice(1))))fail();
    }else{
     const expected=get(r.paper).refs;
-    const earlier=db.release>=5&&!(r.edition>=5);
-    if(expected.length!==r.refs.length||expected.some((ref,i)=>(earlier?ref.replace(/^v5-/,''):ref)!==r.refs[i]))fail();
+    const original=ref=>{
+     if(!(r.edition>=6))ref=ref.replace(/^v6-/,'');
+     if(!(r.edition>=5))ref=ref.replace(/^v5-/,'');
+     return ref
+    };
+    if(expected.length!==r.refs.length||expected.some((ref,i)=>original(ref)!==r.refs[i]))fail();
    }
    if(!safe(r.pos)||r.pos>=r.rows.length||!safe(r.cur)||!section(r)[r.cur]||r.pos<section(r)[r.cur].start||r.pos>=section(r)[r.cur].end)fail();
    if(!r.end&&(!safe(r.at)||!safe(r.deadline)||!safe(r.start)||r.start>r.at||r.at>r.deadline))fail();

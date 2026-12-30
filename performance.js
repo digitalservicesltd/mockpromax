@@ -8,7 +8,7 @@ function eventsFor(x){
  const first=choices[0];
  return {delta:first?x.score-(first[0]===x.q.k?1:-.25):0,
   revisit:x.m!=null&&x.first!=null?Math.max(0,x.m-x.first):null,
-  excess:x.m==null?null:Math.max(0,x.m-x.q.m*1000),
+  excess:x.activeMs==null?null:Math.max(0,x.activeMs-x.q.m*1000),
   switches:choices.filter((v,i)=>i&&v[0]!==choices[i-1][0]).length}
 }
 function summarise(xs){
@@ -110,16 +110,16 @@ function reportTiming(xs,r){
  return box('Time and answer changes',metrics([['Median · attempted',sec(s.medianAttempt)],['Revisits',clock(s.revisit)],['Away',clock(s.away)],['Wrong + skipped',clock(s.leak)],['Choice impact',onFirst.length?signed(s.swing):'—']])+
  (spent.length?'<p>Review first · '+spent.slice(0,3).map(x=>btn('Q'+(x.i+1)+' · '+sec(x.m),'jump('+x.i+')','questionLink')).join(' ')+' Longest time on wrong or skipped questions.</p>':'')+
  table(['Section','Time','Equal share','Median','Revisits','Away','Wrong + skip','Δ marks'],timeCells)+
- '<p>Equal share uses '+sec(target)+' per question. Actual mean was '+sec(mean)+'. Away time is included in the clock and may overlap a revisit. Δ marks compares the first non-empty choice with the final response. A dash means timing or choice data is unavailable.</p>'+
+ '<p>Equal share uses '+sec(target)+' per question. Actual mean was '+sec(mean)+'. Away time counts toward the deadline and may overlap a revisit. Over-target time excludes recorded time away. Δ marks compares the first non-empty choice with the final response. A dash means timing or choice data is unavailable.</p>'+
  (sorted.length?'<details><summary>Inspect revisits, changed scores and time above target · '+sorted.length+'</summary>'+table(['Question','Topic','First visit','Returns','Away','Over target','Δ marks'],sorted.map(x=>[btn('Q'+(x.i+1),'jump('+x.i+')','questionLink'),esc(x.q.t),sec(x.first),sec(x.revisit),sec(x.away),sec(x.excess),x.c.length?signed(x.delta):"—"]))+'</details>':'')+
  '<details><summary>Difficulty breakdown</summary>'+table(['Estimated','Count','Accuracy','Median','Net'],group(xs,x=>x.q.difficulty||'Unrated').map(([label,rs])=>{const m=summarise(rs);return [label,rs.length,pct(m.acc),sec(m.medianAttempt),m.net]}))+'</details>')
 }
 function attemptCSV(){
- const rows=[['Test','Section','Question','Topic','Level','Source ID','Choice','Correct','Net','Visits','Total s','First visit s','Return s','Away s','Target s','Change in marks','Reason','Note']];
+ const rows=[['Test','Section','Question','Topic','Level','Source ID','Choice','Correct','Net','Visits','Total s','First visit s','Return s','Away s','Target s','Change in marks','Reason','Note','On screen s','Stuck indicators']];
  const seconds=n=>n==null?'':(n/1000).toFixed(3);
  for(const x of reviewRows){
   const f=eventsFor(x);
-  rows.push([name(paperFor(current)),N[x.q.j],x.i+1,x.q.t,x.q.difficulty||'',x.q.source||'','ABCD'[x.a]||'Skipped','ABCD'[x.q.k],x.score,current.noChanges?"":x.v,seconds(x.m),seconds(x.first),seconds(f.revisit),seconds(x.away),x.q.m,x.c.length?f.delta:"",causes[x.reason||0],x.note||''])
+  rows.push([name(paperFor(current)),N[x.q.j],x.i+1,x.q.t,x.q.difficulty||'',x.q.source||'','ABCD'[x.a]||'Skipped','ABCD'[x.q.k],x.score,current.noChanges?"":x.v,seconds(x.m),seconds(x.first),seconds(f.revisit),seconds(x.away),x.q.m,x.c.length?f.delta:"",causes[x.reason||0],x.note||'',x.away==null?'':seconds(x.activeMs),stuckReasons(x).join(' / ')])
  }
  const encode=v=>'"'+(typeof v==='string'?v.replace(/^[\s]*[=+\-@]/,"'$&"):String(v)).replace(/"/g,'""')+'"';
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(r=>r.map(encode).join(',')).join('\r\n')],{type:'text/csv;charset=UTF-8'}));a.download='MockProMax-attempt-'+current.end+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)

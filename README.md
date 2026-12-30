@@ -4,15 +4,26 @@ An offline DSSSB TGT Mathematics practice app for a single learner. The public c
 
 ## Run
 
-Open the private MockProMax-V5.html file directly in a desktop browser. Alternatively, open index.html from this checkout and select the matching private file locally. The importer verifies the data block and reads JSON without executing the uploaded document. Links in selected solutions open a reference site only when clicked. Browser storage can differ between these two locations. The older Reasoning and Numerical Ability pilots still have a loader under legacy/.
+Open the private MockProMax-V6.html file directly in a desktop browser. Alternatively, open index.html from this checkout and select the matching private file locally. The importer verifies the data block and reads JSON without executing the uploaded document. Links in selected solutions open a reference site only when clicked. Browser storage can differ between these two locations. The older Reasoning and Numerical Ability pilots still have a loader under legacy/.
 
 Use one tab and a consistent browser profile and file location. Save a backup from Data & backup before moving the file, clearing browser data or changing versions. A restore replaces the records in the current profile. Backups contain personal response history and do not contain questions. The private HTML contains questions and answers in readable form. Keep it off shared or published directories.
 
-## Moving to V5
+## Moving to V6
 
-1. In your previous personal file use **Data & backup → Export backup**. Keep that file and the previous HTML as a fallback.
-2. Open MockProMax-V5.html. V5 can read V2–V4 data when the browser exposes it at the same location. It saves to a separate storage key. If history is missing, use **Data & backup → Restore backup** and select the original JSON. This replaces current records, so export any new attempts before restoring.
-3. An old test resumes with its original questions and deadline. Bookmarks and earlier scores refer to their original questions. A fresh attempt uses the new bank. V2 and V3 wording follows the earlier V4 compatibility rules. V5 backups use the MP5 format. Keep V1 data with its own file.
+1. On your laptop, open the previous file. Choose **Data & backup → Export backup** and keep the downloaded JSON.
+2. Save **MockProMax-V6.html** to a permanent local folder. Open it in your usual browser. Bookmark it for offline access. The same file can be opened on a second device. Each browser keeps separate records.
+3. Check **Data & backup**. V6 reads older records automatically if that browser location exposes them. If your records are missing, choose **Restore backup**, select the exported JSON, compare the record counts and confirm. A restore replaces the current profile. Export any new work first.
+4. V6 saves separately using MP6. It accepts V2–V5 backups. V1 needs its original file. Earlier attempts and bookmarks retain their original questions. Existing deadlines continue to run. If the deadline passed while the app was closed, the attempt settles on return.
+
+## V6 changes
+
+- **Question bank.** 663 generated questions were replaced and two PYQs were clarified. This includes 345 new Part B maths questions, 90 numerical, 44 reasoning, 60 English and 124 Hindi questions. Two numerical questions changed in each of the 45 sets. Topic positions, section sizes, stretch allocations and the 375 source IDs remain unchanged. Practice can still repeat methods.
+- **Answer checks.** A separate pass checked the displayed values and choices for 4,801 generated mathematics and numerical questions and 864 generated reasoning questions against the calculations, rules and intended patterns. The 9,000-item bank also has structural checks. Subjective readings, distractors and marked PDF choices can still contain errors.
+- **Library.** Each category shows how many different mocks have been submitted. The shortcut suggests the first unsubmitted full mock without an active run. The last score opens its review. Changing practice scope retains the duration for each scope while the dialog is open.
+- **Exam.** Remaining time is displayed in hours, minutes and seconds, including in confirmation dialogs. The lock dialog links to marked, unanswered and unvisited questions in the current section. After locking, earlier sections stay closed. A final submission includes every remaining section.
+- **Attempt review.** The time map starts with the section that used the most on-screen time on wrong and skipped answers. Pick a number to open the solution. Use the wrong-answer link to step through just that section. On-screen time subtracts measured time away. The deadline and total time still include it. If older timing lacks an away field, pace uses total time. Stuck flags are study hints based on time, visits and choices.
+- **Local records.** Data & backup shows saved counts. Restoring a file shows a comparison and the number of expired attempts before replacing records. Choosing Cancel leaves current records intact. Never share the personal HTML or JSON if you need the contents to remain private.
+
 
 ## What changed in V5
 
@@ -46,7 +57,7 @@ Use one tab and a consistent browser profile and file location. Save a backup fr
 - **Weightage** compares the observed mean over nine papers with practice sets by section and difficulty. Topic totals for each section across the complete collection follow the reference frequencies. A level or an individual paper can differ. The micro-topic grid shows the counts for each shift. All labels, skill levels and time targets are study estimates.
 - **PYQ index** supports topic and ID searches, filters, CSV and JSON export. The complete source index contains references. Only the subset marked for practice has embedded questions. Two source items with ambiguity or unusual distractors are documented in the source notes and kept out of scoring.
 - **Bank checks** distinguishes numeric checks, constraint enumeration, worked examples, rule checks and comparisons with supplied keys or practice lists. A matched source mark is evidence of the printed choice only. V4 checks fact and teaching pairs against a curated list and reviews language rules and passage keys. These checks cannot certify every answer. The table counts scored appearances, excluding the two extra pilots.
-- V2 through V5 count distinct items by stem, keyed text, passage and chart. In spelling and odd-group questions that depend on the choices, the unordered option set also contributes to identity. Values or examples can vary within a repeated template.
+- V2 through V6 count distinct items by stem, keyed text, passage and chart. In spelling and odd-group questions that depend on the choices, the unordered option set also contributes to identity. Values or examples can vary within a repeated template.
 
 ## Practice
 
@@ -65,10 +76,10 @@ Run these commands from the repository root. The first three tests use synthetic
 node test-format.cjs
 node test-desk.cjs
 node test-performance.cjs
-python3 unpack.py ../MockProMax-V5.html
+python3 unpack.py ../MockProMax-V6.html
 python3 assemble.py private/desk.json
 node test-desk.cjs dist/MockProMax.html
 node test-quality.cjs dist/MockProMax.html
 ```
 
-The performance test covers readiness sampling, attempt versus skip calculations, first visits, revisits, time away, deadlines, score changes, target resets, legacy restore and unseen selection. With V3 or later data the quality test also exercises all 33 unseen pools and checks solution step counts and reference URL structure. For V5 you can also run `node test-quality.cjs dist/MockProMax.html ../MockProMax-V4.html` to test migration from the preceding release. This checks 9,040 positions including the two pilots. The quality test checks source and topic totals, item identity, rational-option uniqueness, language passage boundaries, CSV generation and the stretch allocation. The bank test checks all scored slots, structural constraints, answer indices, source associations, language separation, scoring at both extremes, section boundaries, time accounting, backup validation and selective deletion. It does not independently solve each question. A changed bank requires a digest update and a new data version or explicit record migration before release. Do not deploy private/ or dist/.
+The performance test covers readiness sampling, attempt versus skip calculations, first visits, revisits, time away, deadlines, score changes, target resets, legacy restore and unseen selection. With V3 or later data the quality test also exercises all 33 unseen pools and checks solution step counts and reference URL structure. For V6 you can also run `node test-quality.cjs dist/MockProMax.html ../MockProMax-V5.html` to test migration from the preceding release. This checks 9,040 positions including the two pilots. The quality test checks source and topic totals, item identity, rational-option uniqueness, language passage boundaries, CSV generation and the stretch allocation. The bank test checks all scored slots, structural constraints, answer indices, source associations, language separation, scoring at both extremes, section boundaries, time accounting, backup validation and selective deletion. It does not independently solve each question. A changed bank requires a digest update and a new data version or explicit record migration before release. Do not deploy private/ or dist/.

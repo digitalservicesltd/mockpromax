@@ -26,7 +26,12 @@ assert.equal(stats.medianAttempt,7000);
 assert.equal(stats.swing,-1.25);
 assert.equal(stats.net,-0.25);
 assert.equal(rows[0].first,4000);
-assert.equal(eventsFor(rows[1]).excess,5000);
+assert.equal(rows[1].activeMs,4000);
+assert.equal(rows[1].slow,false);
+assert.equal(eventsFor(rows[1]).excess,0);
+assert.equal(rows[0].activeMs,7000);
+assert.equal(rows[0].slow,true);
+assert.equal(eventsFor(rows[0]).excess,2000);
 const restore=x=>engine.validate(JSON.parse(JSON.stringify(x)));
 const legacy=restore(state);
 for(const x of legacy.history[0].rows){delete x.first;delete x.away}
@@ -89,3 +94,21 @@ assert.equal(readinessSample(Array.from({length:7},(_,i)=>timedFull(i,i,30,10)))
 basic[0].hideWeak=true;basic[1].rows[100].away=500;basic[1].rows[101].away=null;
 assert.equal(readinessStats(readinessSample(basic)).bands[1].n,38);
 console.log('Passed readiness median, part scores, distinct first runs, skip effects, timing exclusions and revision reset.');
+
+// The timer runs continuously. Pace can be below target even if the total is high.
+const helpers=vm.runInNewContext(
+ fs.readFileSync(__dirname+'/session.js','utf8')+'\n'+fs.readFileSync(__dirname+'/review.js','utf8')+
+ '\n;({countdown,stuck,matchesReview,flaggedList})',
+ {document:{addEventListener(){}},pad:n=>String(n).padStart(2,'0'),current:{},
+  btn:(text,fn)=>'['+fn+']',labels:[],statusOf:()=>0});
+assert.equal(helpers.countdown(7200000),'02:00:00');
+assert.equal(helpers.countdown(59999),'00:01:00');
+assert.equal(helpers.countdown(-1),'00:00:00');
+assert.equal(helpers.stuck(rows[1]),false);
+assert.equal(helpers.matchesReview(rows[1],13),true);
+assert.equal(helpers.stuck({...rows[1],v:3}),true);
+assert.equal(helpers.stuck({...rows[1],c:[[1],[2],[1]]}),true);
+const statusRows={rows:[{v:1,a:3},{v:1,a:1,f:true},{v:1,a:-1},{v:0,a:-1},{v:1,a:-1,f:true},{v:0,a:-1}]};
+const links=helpers.flaggedList(statusRows,{start:1,end:5});
+assert.deepEqual(links.match(/move\(\d+\)/g).sort(),['move(1)','move(2)','move(3)','move(4)']);
+console.log('Passed remaining-time formatting, section-only links and pace flags.');
