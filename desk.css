@@ -248,6 +248,7 @@ sup{font-size:.74em;line-height:0}
 .runOptions{padding:3px 0;border-top:1px solid var(--line)}
 #paceInfo{background:var(--tint);color:var(--accent);border-radius:7px;padding:9px 12px}
 #modal{overscroll-behavior:contain}
+#modal[open]{position:fixed;top:0;right:0;bottom:0;left:0;margin:auto}
 .examClock b{min-width:91px}.caution{color:#9b5709}.dark .caution{color:#ffd089}
 .checkClock{padding:9px 14px;background:var(--examTint);font-size:14px;border-radius:8px}
 .checkClock b{font-size:16px}.flagRow{margin:10px 0 16px}.flagRow>b{font-size:13px}
@@ -342,3 +343,103 @@ sup{font-size:.74em;line-height:0}
  .issueList button{grid-template-columns:auto 1fr auto}
  .issueList button svg{display:none}
 }
+
+/* Browse one subject at a time. Keep the page controls visible on narrow screens. */
+.pyqFilters{display:grid;grid-template-columns:minmax(185px,2fr) minmax(110px,1.4fr) 1fr 1fr auto;gap:9px;margin-top:20px}
+.pyqFilters input,.pyqFilters select{min-width:0;width:100%;font-size:14px}
+.pyqFilters input{background:var(--base)}
+.pyqTools .check{margin:10px 0;color:var(--muted);font-size:13px}
+.pyqTools input{accent-color:var(--accent);height:16px;width:16px}
+.pyqTools .topicLink{font-size:13px}
+.pyqSummary{padding:12px 0;border-top:1px solid var(--line);margin-top:6px}
+.pyqSummary b{color:var(--ink)}
+.pyqPager,.pyqView{display:inline-flex;align-items:center;white-space:nowrap}
+.pyqPager button{width:34px;min-height:32px;font-size:20px;padding:2px}
+.pyqPager small{margin:0 10px}
+.pyqRow{border:0;border-top:1px solid var(--line);border-radius:0;display:grid;width:100%;grid-template-columns:105px minmax(0,1fr) 106px 68px;gap:13px;align-items:center;text-align:left;padding:15px 0;line-height:1.5}
+.pyqRow small,.pyqMeta{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+.pyqNum b,.pyqMeta{font-weight:600;color:var(--ink);font-size:14px}
+.pyqDesc{min-width:0}
+.pyqDesc strong{font-size:14px}
+.pyqDesc>span{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:14px;font-weight:400;color:var(--muted);margin-top:2px}
+.pyqDesc .pyqTag{display:inline-block;color:var(--accent);background:var(--tint);font-weight:600;border-radius:4px;padding:1px 5px;margin-left:7px;font-size:11px}
+.pyqView{justify-content:flex-end;color:var(--accent)}
+.pyqView .ico{width:16px;margin-left:3px}
+.pyqBottom{padding-top:12px;border-top:1px solid var(--line)}
+.pyqEmpty{padding:2rem 0;text-align:center}
+#lookupResults{scroll-margin-top:20px}
+/* The reader scrolls independently so its answer controls stay within reach. */
+#modal.pyqReader[open]{display:flex;flex-direction:column;padding:0;width:872px;max-width:94vw;height:816px;max-height:92vh;max-height:92dvh;overflow:hidden}
+#modal.pyqReader>.row:first-child{margin:0;padding:18px 24px 12px;flex-wrap:nowrap;flex-shrink:0}
+.pyqHeading small{font-size:13px;display:block;font-weight:400;letter-spacing:0;margin-top:4px}
+.pyqBar,.pyqFoot{display:flex;align-items:center;justify-content:space-between;padding:6px 24px;flex-shrink:0}
+.pyqBar{background:var(--base);border-block:1px solid var(--line);font-size:15px}
+.pyqBar>div{display:flex;align-items:center;flex-shrink:0}
+.pyqBar small{color:var(--ink);line-height:1.35}
+.pyqBar button.quiet{font-size:13px;color:var(--accent);padding:5px 9px;min-height:34px}
+#pyqSize{font-size:16px}
+.pyqBar button[aria-pressed=true]{background:var(--tint)}
+.pyqBody{font-size:17px;line-height:1.64;padding:20px 24px;min-height:0;overflow:auto;overscroll-behavior:contain;flex:1;overflow-wrap:anywhere;outline:none}
+.pyqBody.enlarged{font-size:22px}
+.pyqBody[lang=hi]{line-height:1.82}
+.pyqStem,.pyqChoice>span,.pyqPassage{white-space:pre-line;min-width:0}
+.pyqStem{font-weight:550;margin-bottom:18px}
+.pyqStem u{text-underline-offset:3px;font-weight:700}
+.pyqPassage{font-size:.94em;line-height:1.72;background:var(--base);border-left:3px solid var(--accent);border-radius:4px;margin-bottom:18px;padding:13px 16px}
+#pyqChoices{display:grid;gap:9px;grid-template-columns:minmax(0,1fr)}
+.pyqChoice{display:grid;grid-template-columns:30px minmax(0,1fr);gap:11px;text-align:left;align-items:center;padding:10px 15px;font-size:1em;font-weight:400;line-height:inherit}
+.pyqChoice b{display:inline-flex;align-items:center;justify-content:center;height:30px;width:30px;font-size:14px;border-radius:50%;background:var(--base);color:var(--muted)}
+.pyqChoice small{display:block;font-size:12px;font-weight:600;color:var(--accent)}
+.pyqChoice.picked,.pyqChoice.marked{background:var(--tint);border-color:var(--accent)}
+.pyqChoice.picked b,.pyqChoice.marked b{background:var(--deep);color:#fff}
+.pyqChoice.miss{border-color:var(--red)}
+.pyqChoice.miss b,.pyqChoice.miss small{color:var(--red)}
+.pyqChoice:disabled{opacity:1;cursor:default}
+.pyqChoice:disabled:not(.miss):not(.marked):hover{border-color:var(--line);background:var(--panel)}
+.pyqFig{display:inline-block;max-width:100%;vertical-align:middle;line-height:0;overflow:hidden;overscroll-behavior-x:contain;background:#fff;color:#14242e;border-radius:3px}
+.pyqFig img{display:block;height:auto;max-width:100%}
+.dark .pyqFig{padding:4px}
+.pyqBlock{display:block;width:fit-content;margin:5px 0}
+.enlarged .pyqFig{overflow-x:auto;overflow-y:hidden}
+.enlarged .pyqFig img{max-width:none}
+.pyqFeedback{border-left:3px solid var(--accent);background:var(--tint);border-radius:4px;margin-top:14px;padding:10px 14px;font-size:15px}
+.pyqFeedback small{display:block;margin-top:3px;color:var(--ink)}
+.pyqWorked,.pyqSource{margin-top:14px;font-size:14px}
+.pyqWorked summary{color:var(--accent);font-weight:600}
+.pyqSource summary{color:var(--muted);font-weight:500}
+.pyqFoot{display:grid;grid-template-columns:1fr auto auto auto;gap:8px;border-top:1px solid var(--line);padding:13px 24px}
+.pyqFoot small{font-weight:600}
+#pyqAction{margin-right:12px}
+@media(max-width:760px){
+ .pyqFilters{grid-template-columns:repeat(2,minmax(0,1fr)) auto}
+ .pyqFilters input{grid-column:1/-1}
+ .pyqFilters select:first-of-type{grid-column:1/-1}
+ .pyqRow{grid-template-columns:80px minmax(0,1fr) auto;gap:8px}
+ .pyqMeta{display:none}.pyqView svg{display:none}
+ .pyqView{font-size:13px}
+ .pyqTools,.pyqSummary{gap:4px}
+ .pyqDesc strong{font-size:13px}.pyqDesc .pyqTag{display:none}
+ .pyqSummary .pyqPager{margin-top:4px}
+ #modal.pyqReader[open]{width:100%;max-width:100%;height:100vh;max-height:100vh;max-height:100dvh;border-radius:0}
+ #modal.pyqReader>.row:first-child{padding:12px 14px}
+ #modal.pyqReader h2{font-size:17px;max-width:87%}
+ .pyqHeading small{font-size:11px}
+ .pyqBody{padding:15px;font-size:16px}.pyqBody.enlarged{font-size:20px}
+ .pyqBar{padding:5px 10px 5px 14px}.pyqBar small{font-size:12px}
+ .pyqBar button.quiet{font-size:12px;padding:5px 7px}
+ .pyqChoice{padding:10px;gap:7px}
+ .pyqFoot{padding:10px 12px;padding-bottom:max(10px,env(safe-area-inset-bottom));gap:6px}
+ .pyqFoot button{font-size:13px;padding:8px 10px;min-height:42px}
+ .pyqFoot small{font-size:12px}
+ #pyqAction{margin-right:0}
+}
+@media(max-width:370px){
+ .pyqFoot{grid-template-columns:1fr auto auto}.pyqFoot small{display:none}
+ .pyqFoot button{font-size:12px}
+ .pyqRow{grid-template-columns:72px minmax(0,1fr) auto}
+ .pyqFilters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.pyqFilters button{grid-column:1/-1}
+}
+.dark .pyqMath{padding:0;background:transparent;mix-blend-mode:screen}
+.dark .pyqMath img{filter:invert(1)}
+.noGap .pyqTools input{margin-right:7px}
+@media(max-width:760px){.noGap .pyqSummary>*+*,.noGap .pyqTools>*+*{margin-left:0}}

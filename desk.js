@@ -28,7 +28,8 @@ function download(v,name){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(v)],{type:'application/json'}));a.download=name+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
 }
 function backup(){download(state,'MockProMax-V'+(db.release||db.version.slice(-1))+'-backup-'+Date.now())}
-function openModal(title,html){
+function openModal(title,html,viewClass=''){
+ modal.className=viewClass;
  modal.innerHTML='<div class="row between"><h2>'+title+'</h2>'+btn(ic('close'),'closeModal()','icon','aria-label="Close"')+'</div>'+html;
  modal.scrollTop=0;
  if(!modal.open){if(modal.showModal)modal.showModal();else modal.setAttribute('open','')}
@@ -38,10 +39,11 @@ function theme(){document.body.className=(attempt?'exam ':'')+(state[attempt?'ex
 function toggle(){const k=attempt?'examDark':'dark';state[k]=!state[k];if(!attempt||!attempt.trial)save();theme()}
 const themeButton=btn('','toggle()','icon','id="theme" aria-label="Switch theme"');
 function boot(data){
- storage=data.version==='MP6'?'mockpromax.v6':data.version==='MP5'?'mockpromax.v5':data.version==='MP2'?'mockpromax.v2':'mockpromax.v1';
+ storage=data.version==='MP7'?'mockpromax.v7':data.version==='MP6'?'mockpromax.v6':data.version==='MP5'?'mockpromax.v5':data.version==='MP2'?'mockpromax.v2':'mockpromax.v1';
  db=data;engine=createEngine(data);Q=engine.keys;N=engine.names;sources=Object.fromEntries(db.index.map(x=>[x.id,x]));state=engine.clean();
  try{
   const saved=localStorage.getItem(storage)||
+   (data.release>=7?localStorage.getItem('mockpromax.v6'):null)||
    (data.release>=6?localStorage.getItem('mockpromax.v5'):null)||
    (data.release>=5?localStorage.getItem('mockpromax.v2'):null);
   if(saved)try{state=engine.validate(JSON.parse(saved));for(const r of Object.values(state.active))if(!r.hidden)r.hidden=true}catch(e){conflict=true;throw e}
@@ -51,12 +53,12 @@ function boot(data){
 }
 async function loadPrivate(file){
  try{
-  if(!file||file.size>12000000)throw Error();
+  if(!file||file.size>24000000)throw Error();
   const s=await file.text(),m=s.match(/<script id="pack" type="application\/json">([\s\S]*?)<\/script>/);
   if(!m)throw Error();
   const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(m[1]));
   const digest=Array.from(new Uint8Array(h),b=>b.toString(16).padStart(2,'0')).join('');
-  if(digest!=='8214f6d2fb4b830e507207d218aa99b8c8c0fa7252d937dc654a41d0a3a11a24'&&digest!=='7bf43c2bb4f98cca5f51596ffe48709b3f3e9fd9ddfe42ddb7000086d0a3588a'&&digest!=='53e35b7f49e6eeba597292049ccdd5a7d88eea6dba3c6ff5e35c9c4de2943fd9'&&digest!=='dc0d04415314b03a6c4e59765daf58d3d43ac99d8a1dc9d16ef6b1d02a83cd9f'&&digest!=='9eaf8209e93ef717348090b6a55219d84a210b898c35b14e6dea41a9090a4140'&&digest!=='cf2efbe00e4a4fa1d9b34ce0268bb67ae4410c3759079e02362b0e40a1a4aaba')throw Error();
+  if(digest!=='94881268d10dee2628511e25ca4b215841947d04c1efec58611e5fa5ef27e786'&&digest!=='8214f6d2fb4b830e507207d218aa99b8c8c0fa7252d937dc654a41d0a3a11a24'&&digest!=='7bf43c2bb4f98cca5f51596ffe48709b3f3e9fd9ddfe42ddb7000086d0a3588a'&&digest!=='53e35b7f49e6eeba597292049ccdd5a7d88eea6dba3c6ff5e35c9c4de2943fd9'&&digest!=='dc0d04415314b03a6c4e59765daf58d3d43ac99d8a1dc9d16ef6b1d02a83cd9f'&&digest!=='9eaf8209e93ef717348090b6a55219d84a210b898c35b14e6dea41a9090a4140'&&digest!=='cf2efbe00e4a4fa1d9b34ce0268bb67ae4410c3759079e02362b0e40a1a4aaba')throw Error();
   boot(JSON.parse(m[1]))
  }catch(e){toast('Choose the matching original MockProMax HTML file, or open it directly.')}
 }
@@ -265,7 +267,7 @@ function recordSummary(profile){
 const recordLabels=['Submitted','In progress','Bookmarked','Notes or labels'];
 function restorePreview(input,next){
  const pending=Object.values(next.active),expired=pending.filter(r=>r.deadline<=Date.now()).length;
- const editions={MP1:'V1',MP2:'V2–V4',MP5:'V5',MP6:'V6'};
+ const editions={MP1:'V1',MP2:'V2–V4',MP5:'V5',MP6:'V6',MP7:'V7'};
  const old=recordSummary(state),incoming=recordSummary(next);
  return '<p>Restoring this '+editions[input.version]+' backup will replace your current records and settings.</p>'+
   table(['Records','Current','Backup'],recordLabels.map((label,i)=>[label,old[i],incoming[i]]))+
@@ -277,7 +279,7 @@ function dataView(){
  const label=id=>id[0]==='W'?'Review · '+N[+id.slice(1)]:name(engine.get(id));
  const fields=[['active','Unfinished attempts'],['history','Submitted scores and answer details'],['time','Timing details only'],['changes','Answer changes, marks and visit counts'],['notes','Mistake labels and notes'],['weak','Existing entries in automatic revision queues'],['pins','Questions saved for revision'],['seen','Seen-question records']];
  if(scope==='*')fields.push(['theme','Theme settings'],['targets','Personal score targets']);
- setPage(box('Your local records',metrics(recordSummary(state).map((n,i)=>[recordLabels[i],n]))+`<p>${db.version==='MP6'?'V6 can restore backups from V2 through V5. It keeps your old attempts and saves new records separately. ':db.version==='MP5'?'Use Export backup before changing devices or versions. V2, V3 and V4 backups can be restored here. Previous attempts keep their original questions. V5 saves separately. ':db.version==='MP2'?'V2 and V3 backups can be imported into V4. Keep a backup from the original version. Use the original file to review V1 records. ':''}Keep using the same browser profile and file location. Clearing browser data can erase records. Export before moving or replacing the app.</p><div class="row">${btn(ic('down')+' Export backup','backup()','solid')}${btn('Restore backup',"$('#restore').click()")}</div>`)+box('Selective reset',`<label>Apply to<select onchange="scope=this.value;dataView()"><option value="*">All mocks</option>${ids.map(id=>'<option value="'+id+'" '+(id===scope?'selected':'')+'>'+label(id)+'</option>').join('')}</select></label><p>Only checked items will be removed. Scores depend on submitted answers. Deleting them also removes their timing and automatic analysis. Extracted sections have separate records.</p>${fields.map(([k,v])=>'<label class="check"><input type="checkbox" name="erase" value="'+k+'">'+v+'</label>').join('')}<div class="row">${btn('Review reset','askReset()','danger')}${btn('Select everything',"document.querySelectorAll('[name=erase]').forEach(el=>el.checked=true)")}</div>`))
+ setPage(box('Your local records',metrics(recordSummary(state).map((n,i)=>[recordLabels[i],n]))+`<p>${db.version==='MP7'?'V7 can restore V2 through V6 backups. Attempts retain their original questions. V7 saves separately. ':db.version==='MP6'?'V6 can restore backups from V2 through V5. It keeps your old attempts and saves new records separately. ':db.version==='MP5'?'Use Export backup before changing devices or versions. V2, V3 and V4 backups can be restored here. Previous attempts keep their original questions. V5 saves separately. ':db.version==='MP2'?'V2 and V3 backups can be imported into V4. Keep a backup from the original version. Use the original file to review V1 records. ':''}Keep using the same browser profile and file location. Clearing browser data can erase records. Export before moving or replacing the app.</p><div class="row">${btn(ic('down')+' Export backup','backup()','solid')}${btn('Restore backup',"$('#restore').click()")}</div>`)+box('Selective reset',`<label>Apply to<select onchange="scope=this.value;dataView()"><option value="*">All mocks</option>${ids.map(id=>'<option value="'+id+'" '+(id===scope?'selected':'')+'>'+label(id)+'</option>').join('')}</select></label><p>Only checked items will be removed. Scores depend on submitted answers. Deleting them also removes their timing and automatic analysis. Extracted sections have separate records.</p>${fields.map(([k,v])=>'<label class="check"><input type="checkbox" name="erase" value="'+k+'">'+v+'</label>').join('')}<div class="row">${btn('Review reset','askReset()','danger')}${btn('Select everything',"document.querySelectorAll('[name=erase]').forEach(el=>el.checked=true)")}</div>`))
 }
 function askReset(){
  const selected=Array.from(document.querySelectorAll('[name=erase]:checked'));
@@ -290,7 +292,7 @@ $('#restore').onchange=async function(){
  try{
   if(file.size>16000000)throw Error();
   const input=JSON.parse(await file.text());
-  if(input&&['MP1','MP2','MP5','MP6'].includes(input.version)&&input.version!==db.version&&!(input.version==='MP2'&&db.release>=5)&&!(input.version==='MP5'&&db.release>=6))return toast('Use the original HTML that created this backup.');
+  if(input&&['MP1','MP2','MP5','MP6','MP7'].includes(input.version)&&input.version!==db.version&&!(input.version==='MP2'&&db.release>=5)&&!(input.version==='MP5'&&db.release>=6)&&!(input.version==='MP6'&&db.release>=7))return toast('Use the original HTML that created this backup.');
   const next=engine.validate(input);for(const r of Object.values(next.active))r.hidden=true;
   if(attempt)return;
   openModal('Replace local records?',restorePreview(input,next));

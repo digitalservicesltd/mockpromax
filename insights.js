@@ -1,6 +1,6 @@
 'use strict';
 // Uses the private index only after boot(). No question text is sent anywhere.
-let sourceOnly=false,lens=0, paperShift='', difficulty='', refQuery='', checkFilter='', distribution=0;
+let refTopic='',sourceOnly=false,lens=0, paperShift='', difficulty='', refQuery='', checkFilter='', distribution=0;
 const methods={
  'Teaching review':'The teaching decision was checked against the classroom objective and alternatives.',
  'Fact review':'The answer and alternatives were checked against a reviewed fact list. Selected entries include reading links.',
@@ -23,7 +23,7 @@ const freq=(rows,fn)=>group(rows,fn).sort((a,b)=>b[1].length-a[1].length);
 const allShifts=()=>[...new Set(db.index.map(x=>x.shift))];
 const selectMenu=(title,options,active,fn)=>'<select aria-label="'+esc(title)+'" onchange="'+esc(fn)+'"><option value="">'+esc(title)+'</option>'+options.map(x=>'<option '+(active===x?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select>';
 function changeLens(i){
- lens=i;sourceOnly=false;refQuery='';paperShift='';difficulty='';checkFilter='';audit()
+ lens=i;refTopic='';sourceOnly=false;refQuery='';paperShift='';difficulty='';checkFilter='';audit()
 }
 function audit(){
  if(db.indexVersion!==2)return earlierAudit();
@@ -45,7 +45,7 @@ function weights(rows){
   const gap=actual/runs.length-list.length/shifts.length;
   return [btn(esc(key),'inspectTopic('+i+')','topicLink'),list.length,(list.length/shifts.length).toFixed(2),Math.min(...counts)+' – '+Math.max(...counts),spanMix(list).join(' / '),(actual/runs.length).toFixed(2),Math.abs(gap)<.005?'<span class="good">0</span>':(gap>0?'+':'')+gap.toFixed(2)]
  });
- window.inspectTopic=i=>{lens=1;refQuery=topics[i];paperShift='';difficulty='';audit()};
+ window.inspectTopic=i=>{lens=1;sourceOnly=false;refTopic=db.pyq?topics[i]:'';refQuery=db.pyq?'':topics[i];paperShift='';difficulty='';audit()};
  const micros=freq(rows,x=>x.micro);
  const summary=metrics([['Source shifts',shifts.length],['PYQs · '+N[auditJ],rows.length],['Micro-topics',micros.length],['Easy + moderate',marks[0]+marks[1]+' / '+rows.length]]);
  const main='<div class="row between"><div><h2>'+esc(N[auditJ])+' · topic mix</h2><small>Average questions per shift and per practice set</small></div><select aria-label="Mock difficulty" onchange="distribution=+this.value;audit()">'+['All levels','Normal','+5%','+10%'].map((x,i)=>'<option value="'+i+'" '+(distribution===i?'selected':'')+'>'+x+'</option>').join('')+'</select></div>';
@@ -63,6 +63,7 @@ function sourceItems(){
  return new Map(Object.values(Q).filter(q=>q.source&&!q.archived).map(q=>[q.source,q]))
 }
 function showIndex(){
+ if(db.pyq)return showPaperIndex();
  const sourceItemsCached=sourceItems();
  $('#auditBody').innerHTML='<section class="panel"><div class="row between"><h2>Source index · '+esc(N[auditJ])+'</h2>'+btn(ic('down')+' All 1,800 · CSV','indexCSV(false)')+'</div>'+
  '<div class="row tools"><input type="search" class="grow" id="qLookup" placeholder="Search topic, keyword or question ID" aria-label="Find source questions" value="'+esc(refQuery)+'" oninput="refQuery=this.value;renderIndex()">'+selectMenu('All shifts',allShifts(),paperShift,'paperShift=this.value;renderIndex()')+selectMenu('All levels',['E','M','H'],difficulty,'difficulty=this.value;renderIndex()')+btn('Clear','changeLens(1)','quiet')+'</div><label class="check"><input type="checkbox" onchange="sourceOnly=this.checked;renderIndex()" '+(sourceOnly?'checked':'')+'>Only PYQs included in practice · '+db.index.filter(x=>x.section===N[auditJ]&&sourceItemsCached.has(x.id)).length+'</label><div id="lookupResults"></div></section>'+
@@ -73,15 +74,18 @@ function showIndex(){
  renderIndex()
 }
 function chosenRefs(){
+ if(db.pyq)return paperResults();
  const term=refQuery.trim().toLowerCase(),available=sourceOnly?sourceItems():null;
  return db.index.filter(x=>x.section===N[auditJ]&&(!available||available.has(x.id))&&(!difficulty||x.level===difficulty)&&(!paperShift||x.shift===paperShift)&&[x.topic,x.id,x.chapter,x.micro,x.method,x.kind,x.pre].some(v=>String(v).toLowerCase().includes(term)))
 }
 function renderIndex(){
+ if(db.pyq)return showPaperResults();
  const a=chosenRefs();
  $('#lookupResults').innerHTML='<div class="row between"><small>'+a.length+' references · estimated E / M / H &nbsp; '+spanMix(a).join(' / ')+'</small>'+btn('Filtered CSV','indexCSV(true)','quiet',a.length?'':'disabled')+'</div>'+
  (a.length?'<div class="matrix">'+table(['Shift','PDF · page','Q','Micro-topic','Type','Level','Time','Details'],a.map(x=>[x.shift,x.file+' · '+x.page,x.num,esc(x.micro),x.kind,x.level,x.seconds+'s',btn('View',"sourceCard('"+x.id+"')",'topicLink')]))+'</div>':'<p>No matching references. Try a shorter search or clear the filters.</p>')
 }
 function sourceCard(id){
+ if(db.pyq)return openPaperQuestion(id);
  const r=sources[id], q=sourceItems().get(id);
  openModal(esc(r.section)+' · Q'+r.num,'<p>'+r.shift+' 2025 · PDF '+r.file+' · page '+r.page+' · position '+r.absolute+'/200</p><div class="banner"><b>'+esc(r.chapter)+'</b><br>'+esc(r.micro)+'</div>'+
  '<p>Topic · '+esc(r.topic)+'<br>Prerequisite · '+esc(r.pre)+(r.method!==r.micro?'<br>First step · '+esc(r.method):'')+'</p><p>'+r.kind+' · '+r.level+' · estimated '+r.seconds+' seconds</p><small>Question ID '+r.id+'</small>'+
