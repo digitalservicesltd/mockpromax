@@ -142,7 +142,7 @@ function createEngine(db) {
  }
  function validate(x){
   const fail=()=>{throw Error('Invalid or incompatible backup')};
-  const legacy=x&&((db.release>=5&&x.version==='MP2')||(db.release>=6&&x.version==='MP5')||(db.release>=7&&x.version==='MP6')||(db.release>=8&&x.version==='MP7'));
+  const legacy=x&&((db.release>=5&&x.version==='MP2')||(db.release>=6&&x.version==='MP5')||(db.release>=7&&x.version==='MP6')||(db.release>=8&&x.version==='MP7')||(db.release>=9&&x.version==='MP8'));
   if(!x||(!legacy&&x.version!==db.version)||!Array.isArray(x.history))fail();
   if(x.targets!=null&&(!Array.isArray(x.targets)||x.targets.length!==2||x.targets.some(t=>!Number.isInteger(t*4)||typeof t!=='number'||t<0||t>100)))fail();
   const validId=id=>typeof id==='string'&&(/^(?:A|B|Full)\d{1,2}(?:\.\d{1,2})?$|^S\d{1,2}_\d{1,2}$|^P[01]$|^W(?:10|[0-9])$/.test(id))&&(id[0]==='W'||!!get(id));
@@ -156,7 +156,7 @@ function createEngine(db) {
   }
   const safe=t=>Number.isSafeInteger(t)&&t>=0;
   for(const r of Object.values(x.active).concat(x.history)){
-   if(r.edition!=null&&(!safe(r.edition)||r.edition>(x.version==='MP2'?4:x.version==='MP5'?5:x.version==='MP6'?6:x.version==='MP7'?7:db.release||4)))fail();
+   if(r.edition!=null&&(!safe(r.edition)||r.edition>(x.version==='MP2'?4:x.version==='MP5'?5:x.version==='MP6'?6:x.version==='MP7'?7:x.version==='MP8'?8:db.release||4)))fail();
    if(r.topicDrill!=null&&(r.topicDrill!==true||r.freshLevel==null))fail();
    if(r.freshLevel!=null&&(r.paper[0]!=='W'||![0,1,2].includes(r.freshLevel)))fail();
    if([r.minimal,r.noChanges].some(v=>v!=null&&typeof v!=='boolean'))fail();
@@ -184,7 +184,7 @@ function createEngine(db) {
    }
   }
   if(x.history.some(r=>!r.end))fail();
-  if(gk)return {...x,version:db.version,gk:legacy?gk.clean():gk.validate(x.gk)};
+  if(gk)return {...x,version:db.version,gk:legacy&&x.version!=='MP8'?gk.clean():gk.validate(x.gk)};
   return legacy?{...x,version:db.version}:x
  }
  return {gk,keys,names,byQ,get,item,custom,catalog,fresh,begin,go,answer,section,charge,visibility,detail,stats,clean,erase,validate}

@@ -12,6 +12,53 @@ function createGK(db){
   cards[id]={...item,id,topic:u.topic,r,label:item.label||(r?r.micro:u.title),
    s:r?a[0]:item.s,o:r?a.slice(1,5):item.o,key:r?r.key-1:item.key};
  }
+ const guide=db.gk.guide||[],recall=[],pairs=[],sets=[];
+ // Construct each question once. Stable keys and option order keep saved answers meaningful.
+ guide.forEach((chapter,unit)=>{
+  const u=units[unit],seen=new Set(u.ids.map(k=>cards[k].r.shift));
+  chapter.shifts=seen.size;
+  chapter.keys=[];
+  chapter.sets.forEach((t,n)=>{
+   const prefix='G'+(unit+1)+'-'+(n+1)+'-';
+   const add=(suffix,kind,s,o,key,why,contrast)=>{
+    const id=prefix+suffix;
+    const c=cards[id]={id,unit,kind,s,o,key,why,contrast,topic:u.topic,set:n,label:t.label,cue:chapter.h};
+    if(/\b202[4-7]\b/.test(s+' '+o.join(' ')+' '+t.rule))c.dated=true;
+    (kind==='pair'?pairs:recall).push(id);
+    chapter.keys.push(id);t.keys.push(id)
+   };
+   t.keys=[];
+   t.rows.forEach(([a,b],j)=>{
+    const order=t.choices[j];
+    add(j+1,'recall','Identify the correct match ('+t.title+').\n'+b,order.map(x=>t.rows[x][0]),order.indexOf(j),
+     a+' — '+b+'. '+t.rule,order.filter(x=>x!==j).map(x=>t.rows[x]))
+   });
+   const [a,b,x,y]=t.match,I=a===x,II=b===y;
+   const line=(i,j)=>t.rows[i][0]+' — '+t.rows[j][1];
+   add('M','pair','Which pairs are correctly matched? ('+t.title+')\nI. '+line(a,x)+'\nII. '+line(b,y),
+    ['I only','II only','Both I and II','Neither I nor II'],I?(II?2:0):(II?1:3),
+    'I is '+(I?'correct':'incorrect')+'. II is '+(II?'correct':'incorrect')+'. '+t.rule,
+    [...new Set([a,b,x,y])].map(j=>t.rows[j]));
+   sets.push(t)
+  })
+ });
+ const expanded=recall.concat(pairs);
+ all.push(...expanded);
+ const route=guide.map((_,i)=>i).sort((a,b)=>guide[b].shifts-guide[a].shifts||units[b].ids.length-units[a].ids.length||a-b);
+ function batch(g,list,count=10,now=Date.now()){
+  const eligible=list.filter(k=>!cards[k].note);
+  const due=subset(g,'due',eligible,now).sort((a,b)=>g.log[a].due-g.log[b].due);
+  const fresh=subset(g,'unread',eligible);
+  return [...new Set([...due.slice(0,Math.ceil(count/2)),...fresh,...due,...priority(g,eligible,now)])].slice(0,count)
+ }
+ function drills(g){
+  // Alternate lessons. Prioritise previously unseen prompts from the most widely tested themes.
+  const line=route.map(i=>guide[i].keys.filter(k=>!g.log[k]));
+  const fresh=[];
+  for(let j=0;j<Math.max(0,...line.map(a=>a.length));j++)for(const l of line)if(l[j])fresh.push(l[j]);
+  return fresh
+ }
+
  const groups=topics.map((t,i)=>{
   const list=ids.filter(k=>cards[k].topic===i);
   return {...t,ids:list,counts:shifts.map(s=>list.filter(k=>cards[k].r.shift===s).length)}
@@ -31,7 +78,8 @@ function createGK(db){
    if(cards[id].note&&(x.n||x.due))fail()
   }
   function checkRun(t,finished){
-   if(!dict(t)||!numeric(t.at)||t.at>8640000000000000||!Array.isArray(t.keys)||t.keys.length!==20||new Set(t.keys).size!==20||t.keys.some(k=>!valid(k)||cards[k].note||!cards[k].r))fail();
+   if(!dict(t)||t.mode!==undefined&&t.mode!=='guide')fail();
+   if(!numeric(t.at)||t.at>8640000000000000||!Array.isArray(t.keys)||t.keys.length!==20||new Set(t.keys).size!==20||t.keys.some(k=>!valid(k)||cards[k].note||(t.mode==='guide'?!cards[k].kind:!cards[k].r)))fail();
    if(!Array.isArray(t.picks)||t.picks.length!==20||!t.picks.every(choice)||!Array.isArray(t.ms)||t.ms.length!==20||!t.ms.every(numeric))fail();
    if(!numeric(t.pos)||t.pos>19||finished&&(!numeric(t.end)||t.end>8640000000000000))fail()
   }
@@ -70,7 +118,10 @@ function createGK(db){
    if(kind==='saved')return !!g.stars[k];
    if(kind==='notes')return !!g.notes[k];
    if(kind==='caution')return !!q.note;
-   if(kind==='extra')return !q.r;
+   if(kind==='extra')return !q.r&&!q.kind;
+   if(kind==='pair'||kind==='recall')return q.kind===kind;
+   if(kind==='dated')return !!q.dated;
+   if(kind==='solid')return x&&x.streak>=2&&!q.note&&x.due>now;
    if(kind==='pyq')return !!q.r;
    if(kind==='correct')return !q.note&&x&&x.last===q.key;
    if(kind==='wrong')return !q.note&&x&&x.last>=0&&x.last!==q.key;
@@ -91,21 +142,37 @@ function createGK(db){
  function daily(g,now=Date.now()){
   const due=subset(g,'due',all,now).sort((a,b)=>g.log[a].due-g.log[b].due);
   const fresh=subset(g,'unread',ids.filter(k=>!cards[k].note));
-  const list=new Set([...due.slice(0,5),...fresh,...due,...priority(g,all.filter(k=>!cards[k].note),now)]);
+  const newCards=guide.length?drills(g):[];
+  const list=new Set([...due.slice(0,5),...fresh.slice(0,2),...newCards.slice(0,3),...fresh,...newCards,...due,...priority(g,all.filter(k=>!cards[k].note),now)]);
   return Array.from(list).slice(0,10)
  }
- function start(g,now=Date.now(),rng=Math.random){
+ function start(g,now=Date.now(),rng=Math.random,mode='pyq'){
   if(g.run)return g.run;
   // Use the rounded nine-shift mean. Favour least-tested items within each subject.
   const hits=Object.create(null);
   for(const t of g.tests)for(const k of t.keys)hits[k]=(hits[k]||0)+1;
-  const selected=groups.flatMap(group=>{
+  const usedSets=new Set();
+  const selected=groups.flatMap((group,j)=>{
+   if(mode==='guide'){
+    const eligible=shuffle(expanded.filter(k=>cards[k].topic===j),rng);
+    const sortKey=k=>(hits[k]||0)*100+(g.log[k]?1:0);
+    eligible.sort((a,b)=>sortKey(a)-sortKey(b));
+    const keys=[];
+    const count=Math.round(group.ids.length/shifts.length);
+    for(let i=0;i<count;i++){
+     const kind=i===count-1?'pair':'recall';
+     const k=eligible.find(k=>cards[k].kind===kind&&!usedSets.has(k.split('-').slice(0,2).join('-')));
+     if(!k)throw Error('Incomplete question pool');
+     keys.push(k);usedSets.add(k.split('-').slice(0,2).join('-'))
+    }
+    return keys
+   }
    const pool=shuffle(group.ids.filter(k=>!cards[k].note),rng);
    pool.sort((a,b)=>(hits[a]||0)-(hits[b]||0));
    return pool.slice(0,Math.round(group.ids.length/shifts.length))
   });
   if(selected.length!==20)throw Error('Unexpected GK distribution');
-  return g.run={at:now,keys:shuffle(selected,rng),picks:Array(20).fill(-1),ms:Array(20).fill(0),pos:0}
+  return g.run={...(mode==='guide'?{mode}:{}),at:now,keys:shuffle(selected,rng),picks:Array(20).fill(-1),ms:Array(20).fill(0),pos:0}
  }
  function result(t){
   const right=t.keys.filter((k,i)=>cards[k].key===t.picks[i]).length;
@@ -117,6 +184,6 @@ function createGK(db){
   t.keys.forEach((k,i)=>record(g,k,t.picks[i],t.ms[i],now));
   t.end=now;g.tests.unshift(t);g.run=null;return result(t)
  }
- return {units,all,ids,extra,groups,cards,shifts,clean,validate,erase,record,subset,daily,start,result,finish}
+ return {guide,recall,pairs,expanded,sets,route,batch,units,all,ids,extra,groups,cards,shifts,clean,validate,erase,record,subset,daily,start,result,finish}
 }
 if(typeof module!=='undefined')module.exports=createGK;

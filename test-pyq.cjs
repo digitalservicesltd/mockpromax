@@ -1,4 +1,4 @@
-// Run with the owner's V7 or V8 bundle. Parse only the data block of the supplied HTML.
+// Run with the owner's V7 or later bundle. Parse only the data block of the supplied HTML.
 'use strict';
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const {createHash}=require('node:crypto');

@@ -1,4 +1,4 @@
-// Structural regression checks for the private V2–V8 releases. No private fixtures are embedded.
+// Structural regression checks for the private V2–V9 releases. No private fixtures are embedded.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const read=f=>fs.readFileSync(f,'utf8');
 const html=read(process.argv[2]||'dist/MockProMax.html');
@@ -198,7 +198,8 @@ if(data.release>=4){
    }
    if(data.release>=7){
     for(const k of ['index','tests','pilots','archive','archive6'])assert.deepEqual(data[k],before[k]);
-    if(data.release===8)assert.deepEqual(data.pyq,before.pyq);
+    if(data.release>=8)assert.deepEqual(data.pyq,before.pyq);
+    if(data.release===9)for(const k of ['items','units','topics'])assert.deepEqual(data.gk[k],before.gk[k]);
     const p=prev.get('Full0'),r=prev.begin(p,120,true,false,1000);
     state.active[r.paper]=r;
     state.seen[r.paper]=[r.refs[0]];state.pins[r.paper]=[r.refs[1]];

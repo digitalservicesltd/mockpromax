@@ -6,19 +6,20 @@ const db=JSON.parse(html.split('<script id="pack" type="application/json">')[1].
 const engine=require('./core.js')(db),desk=engine.gk;
 const {groups,units,cards,all,ids,extra,shifts}=desk;
 const copy=o=>JSON.parse(JSON.stringify(o));
-assert.equal(db.version,'MP8');
+assert.ok(['MP8','MP9'].includes(db.version));
+const total=db.gk.guide?1471:215;
 assert.equal(ids.length,180);
 assert.equal(units.length,35);
 assert.equal(extra.length,35);
-assert.equal(new Set(all).size,215);
+assert.equal(new Set(all).size,total);
 assert.equal(shifts.length,9);
 assert.deepEqual(groups.map(t=>t.ids.length),[28,28,30,27,18,25,24]);
 for(const [i,group]of groups.entries()){
  assert.equal(units.filter(u=>u.topic===i).length,5);
 }
 for(const shift of shifts)assert.equal(ids.filter(k=>cards[k].r.shift===shift).length,20);
-assert.equal(new Set(all.map(k=>cards[k].why)).size,215);
-assert.equal(new Set(all.map(k=>cards[k].s)).size,215);
+assert.equal(new Set(all.map(k=>cards[k].why)).size,total);
+assert.equal(new Set(all.map(k=>cards[k].s)).size,total);
 for(const k of all){
  const q=cards[k],u=units[q.unit];
  assert.ok(q.why.length>30&&u.text.length>65);
@@ -29,7 +30,7 @@ for(const k of all){
   assert.ok(q.cue.trim()&&u.ids.includes(k));
   assert.equal(q.r.topic,groups[q.topic].title);
   assert.equal(q.key+1,q.r.key)
- }else assert.equal(k,u.bonus);
+ }else if(!q.kind)assert.equal(k,u.bonus);
  for(const url of q.links||[])assert.equal(new URL(url).protocol,'https:')
 }
 const profile=engine.clean(),g=profile.gk;
@@ -103,3 +104,65 @@ for(const [field,name] of Object.entries(fields)){
  engine.validate(snap)
 }
 console.log('Passed 180 explained PYQs, 35 lessons, 35 new questions, 16 exclusions, daily review, test scoring, backup migration and five scoped resets.');
+if(db.gk.guide){
+ const {guide,recall,pairs,expanded,sets,route}=desk;
+ assert.equal(guide.length,35);
+ assert.equal(new Set(route).size,35);
+ assert.equal(recall.length,1087);
+ assert.equal(pairs.length,169);
+ assert.equal(sets.length,169);
+ assert.equal(expanded.length,1256);
+ assert.equal(desk.subset(g,'extra').length,35);
+ assert.ok(desk.subset(g,'dated').length>100);
+ for(const [i,chapter] of guide.entries()){
+  assert.equal(chapter.shifts,new Set(units[i].ids.map(k=>cards[k].r.shift)).size);
+  for(const [name,url] of chapter.refs){
+   assert.ok(name.length>2);
+   assert.equal(new URL(url).protocol,'https:')
+  }
+  for(const table of chapter.sets){
+   assert.equal(new Set(table.rows.map(r=>r[0])).size,table.rows.length);
+   for(const [j,k] of table.keys.entries()){
+    const q=cards[k];
+    assert.equal(q.unit,i);
+    assert.equal(new Set(q.o).size,4);
+    assert.equal(q.label,table.label);
+    if(q.kind==='recall'){
+     assert.equal(q.o[q.key],table.rows[j][0]);
+     assert.ok(q.s.endsWith(table.rows[j][1]));
+     assert.ok(q.contrast.length===3&&q.contrast.every(([a])=>a!==q.o[q.key]&&q.o.includes(a)))
+    }else{
+     const matches=q.s.split('\n').slice(1).map(s=>table.rows.some(([a,b])=>s.endsWith('. '+a+' — '+b)));
+     assert.equal(matches.length,2);
+     assert.equal(q.key,[[3,1],[0,2]][Number(matches[0])][Number(matches[1])])
+    }
+   }
+  }
+ }
+ for(const [i,stage] of db.gk.stages.entries()){
+  assert.equal(new Set(stage).size,[11,17,23][i]);
+  if(i)assert.ok(db.gk.stages[i-1].every(j=>stage.includes(j)));
+  assert.equal(new Set(stage.map(j=>units[j].topic)).size,7);
+  const keys=stage.flatMap(j=>units[j].ids).filter(k=>!cards[k].note);
+  const counts=shifts.map(s=>keys.filter(k=>cards[k].r.shift===s).length);
+  assert.equal(Math.min(...counts),[6,10,13][i]);
+  assert.equal(Math.max(...counts),[11,12,16][i])
+ }
+ const legacy=copy(profile);legacy.version='MP8';
+ assert.deepEqual(engine.validate(legacy),profile);
+ const temp=engine.clean();
+ for(let j=0;j<25;j++){
+  const run=desk.start(temp.gk,now+j,Math.random,'guide');
+  assert.equal(new Set(run.keys.map(k=>cards[k].unit+'-'+cards[k].set)).size,20);
+  assert.equal(run.keys.filter(k=>cards[k].kind==='pair').length,7);
+  assert.deepEqual(groups.map((_,i)=>run.keys.filter(k=>cards[k].topic===i).length),[3,3,3,3,2,3,3]);
+  assert.deepEqual(engine.validate(copy(temp)),temp);
+  run.picks=run.keys.map(k=>cards[k].key);
+  assert.equal(desk.finish(temp.gk).net,20)
+ }
+ const mixed=copy(temp);
+ mixed.gk.tests[0].keys[0]=ids[0];assert.throws(()=>engine.validate(mixed));
+ assert.equal(temp.history.length,0);
+ assert.ok(!JSON.stringify(temp).includes(cards[recall[0]].s));
+ console.log('Passed all handbook clues, pair keys, study stages, V8 records and 25 mixed tests.')
+}
