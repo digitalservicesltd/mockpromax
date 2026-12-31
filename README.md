@@ -4,9 +4,17 @@ An offline DSSSB TGT Mathematics practice app for a single learner. The public c
 
 ## Run
 
-Open the private MockProMax-V9.html file directly in a desktop browser. Alternatively, open index.html from this checkout and select the matching private file locally. The importer verifies the data block and reads JSON without executing the uploaded document. Links in selected solutions open a reference site only when clicked. Browser storage can differ between these two locations. The older Reasoning and Numerical Ability pilots still have a loader under legacy/.
+Open your private site or the matching standalone HTML file in a desktop browser. Alternatively, open index.html from this checkout and select the matching private file locally. The importer verifies the data block and reads JSON without executing the uploaded document. Links in selected solutions open a reference site only when clicked. Browser storage can differ between these two locations. The older Reasoning and Numerical Ability pilots still have a loader under legacy/.
 
 Use one tab and a consistent browser profile and file location. Save a backup from Data & backup before moving the file, clearing browser data or changing versions. A restore replaces the records in the current profile. Backups contain personal response history and do not contain questions. The private HTML contains questions and answers in readable form. Keep it off shared or published directories.
+
+## V9.1 changes
+
+- **GK Study Centre → New tables** shows the 69 new tables across seven subjects. This adds 466 recall questions and 69 matching exercises to the handbook. The 238 tables now have 1,791 exercises.
+- **Clarified questions** gives 16 practice versions of ambiguous past questions. Each has its own wording, explanation, Hindi memory aid and link to the corresponding source material. The original PDF choices remain visible and excluded from GK scoring. All 180 past questions now have reading links. These links are references, not an official final answer key.
+- The GK centre has 2,022 study questions including the 180 originals, 35 concept checks, 16 clarifications and 1,791 handbook exercises. Practice and mocks draw on some of the same material.
+- New attempts use 438 replacements across GK, teaching and the two language sections. Another 2,940 solutions show more calculation steps. Mock totals and scoring stay the same.
+- V9.1 reads existing MP9 progress at the same browser location. An earlier attempt retains its original questions and marks. New attempts use the revised bank. Use the updated app to open a backup containing V9.1 attempts. Export a backup before moving between the private site and offline HTML.
 
 ## Moving to V9
 

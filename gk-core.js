@@ -12,6 +12,12 @@ function createGK(db){
   cards[id]={...item,id,topic:u.topic,r,label:item.label||(r?r.micro:u.title),
    s:r?a[0]:item.s,o:r?a.slice(1,5):item.o,key:r?r.key-1:item.key};
  }
+ const clarified=Object.keys(db.gk.clarified||{});
+ for(const id of clarified){
+  const item=db.gk.clarified[id];
+  cards[id]={...item,id,topic:units[item.unit].topic};
+ }
+ all.push(...clarified);
  const guide=db.gk.guide||[],recall=[],pairs=[],sets=[];
  // Construct each question once. Stable keys and option order keep saved answers meaningful.
  guide.forEach((chapter,unit)=>{
@@ -22,7 +28,7 @@ function createGK(db){
    const prefix='G'+(unit+1)+'-'+(n+1)+'-';
    const add=(suffix,kind,s,o,key,why,contrast)=>{
     const id=prefix+suffix;
-    const c=cards[id]={id,unit,kind,s,o,key,why,contrast,topic:u.topic,set:n,label:t.label,cue:chapter.h};
+    const c=cards[id]={id,unit,added:t.added,links:t.links,kind,s,o,key,why,contrast,topic:u.topic,set:n,label:t.label,cue:chapter.h};
     if(/\b202[4-7]\b/.test(s+' '+o.join(' ')+' '+t.rule))c.dated=true;
     (kind==='pair'?pairs:recall).push(id);
     chapter.keys.push(id);t.keys.push(id)
@@ -37,7 +43,7 @@ function createGK(db){
    const line=(i,j)=>t.rows[i][0]+' — '+t.rows[j][1];
    add('M','pair','Which pairs are correctly matched? ('+t.title+')\nI. '+line(a,x)+'\nII. '+line(b,y),
     ['I only','II only','Both I and II','Neither I nor II'],I?(II?2:0):(II?1:3),
-    'I is '+(I?'correct':'incorrect')+'. II is '+(II?'correct':'incorrect')+'. '+t.rule,
+    'I '+(I?'is correct.':'should read '+line(a,a)+'.')+' II '+(II?'is correct.':'should read '+line(b,b)+'.')+' '+t.rule,
     [...new Set([a,b,x,y])].map(j=>t.rows[j]));
    sets.push(t)
   })
@@ -118,7 +124,9 @@ function createGK(db){
    if(kind==='saved')return !!g.stars[k];
    if(kind==='notes')return !!g.notes[k];
    if(kind==='caution')return !!q.note;
-   if(kind==='extra')return !q.r&&!q.kind;
+   if(kind==='extra')return !q.r&&!q.kind&&!q.fromPYQ;
+   if(kind==='clarified')return !!q.fromPYQ;
+   if(kind==='added')return !!q.added;
    if(kind==='pair'||kind==='recall')return q.kind===kind;
    if(kind==='dated')return !!q.dated;
    if(kind==='solid')return x&&x.streak>=2&&!q.note&&x.due>now;
@@ -184,6 +192,6 @@ function createGK(db){
   t.keys.forEach((k,i)=>record(g,k,t.picks[i],t.ms[i],now));
   t.end=now;g.tests.unshift(t);g.run=null;return result(t)
  }
- return {guide,recall,pairs,expanded,sets,route,batch,units,all,ids,extra,groups,cards,shifts,clean,validate,erase,record,subset,daily,start,result,finish}
+ return {clarified,guide,recall,pairs,expanded,sets,route,batch,units,all,ids,extra,groups,cards,shifts,clean,validate,erase,record,subset,daily,start,result,finish}
 }
 if(typeof module!=='undefined')module.exports=createGK;

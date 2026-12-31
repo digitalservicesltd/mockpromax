@@ -9,7 +9,9 @@ function createEngine(db) {
   const base=test+'-'+j+'-'+k, old=db.archive&&db.archive[base];
   // A saved response always points to the edition actually attempted.
   const ref5=old?'v5-'+base:base,prior=db.archive6&&db.archive6[ref5];
-  const ref=prior?'v6-'+ref5:ref5;
+  const ref6=prior?'v6-'+ref5:ref5, previous=db.archive91?.[ref6];
+  const ref=previous?'v91-'+ref6:ref6;
+  if(previous)keys[ref6]={...previous,j,ref:ref6,archived:true};
   if(prior)keys[ref5]={...prior,j,ref:ref5,archived:true};
   if(old)keys[base]={...old,j,ref:base,archived:true};
   keys[ref]={...q,j,ref};
@@ -75,7 +77,7 @@ function createEngine(db) {
 
  function begin(p,minutes,locked,trial,now){
   if(!Number.isInteger(minutes)||minutes<1||minutes>240)throw Error('Use 1–240 whole minutes.');
-  return {paper:p.id,edition:db.release||0,uid:now.toString(36),refs:[...p.refs],start:now,deadline:now+minutes*60000,at:now,pos:0,cur:0,locked:!!locked&&p.sections.length>1,trial,rows:p.refs.map((_,i)=>({a:-1,v:i?0:1,m:0,first:0,away:0,f:false,c:[]}))};
+  return {paper:p.id,...(db.revision?{revision:db.revision}:{}),edition:db.release||0,uid:now.toString(36),refs:[...p.refs],start:now,deadline:now+minutes*60000,at:now,pos:0,cur:0,locked:!!locked&&p.sections.length>1,trial,rows:p.refs.map((_,i)=>({a:-1,v:i?0:1,m:0,first:0,away:0,f:false,c:[]}))};
  }
  function charge(r,now){
   const t=Math.max(r.at,Math.min(r.deadline,now)),dt=t-r.at,x=r.rows[r.pos];
@@ -156,6 +158,7 @@ function createEngine(db) {
   }
   const safe=t=>Number.isSafeInteger(t)&&t>=0;
   for(const r of Object.values(x.active).concat(x.history)){
+   if(r.revision!=null&&(r.revision!==db.revision||r.edition!==9))fail();
    if(r.edition!=null&&(!safe(r.edition)||r.edition>(x.version==='MP2'?4:x.version==='MP5'?5:x.version==='MP6'?6:x.version==='MP7'?7:x.version==='MP8'?8:db.release||4)))fail();
    if(r.topicDrill!=null&&(r.topicDrill!==true||r.freshLevel==null))fail();
    if(r.freshLevel!=null&&(r.paper[0]!=='W'||![0,1,2].includes(r.freshLevel)))fail();
@@ -167,6 +170,7 @@ function createEngine(db) {
    }else{
     const expected=get(r.paper).refs;
     const original=ref=>{
+     if(!r.revision)ref=ref.replace(/^v91-/,'');
      if(!(r.edition>=6))ref=ref.replace(/^v6-/,'');
      if(!(r.edition>=5))ref=ref.replace(/^v5-/,'');
      return ref

@@ -35,7 +35,7 @@ const GKDesk=(()=>{
  }
 
 
- const caption=k=>k.kind==='pair'?'Check two pairs':k.kind?'Recall':'Concept check';
+ const caption=k=>k.fromPYQ?'Rewritten practice':k.kind==='pair'?'Check two pairs':k.kind?'Recall':'Concept check';
  const typeOf=t=>t.mode==='guide'?'Handbook':'Past papers';
  const cover=ks=>known(ks)+' / '+ks.length;
  const mastery=ks=>subset('solid',ks).length;
@@ -47,9 +47,9 @@ const GKDesk=(()=>{
   return `<section class="g9Intro"><div><small>GK HANDBOOK &nbsp; · &nbsp; 35 LESSONS</small>
   <h2>${gk.sets.length} study tables &amp; ${gk.expanded.length.toLocaleString('en-IN')} practice questions</h2>
   <p>${next==null?'You’ve reviewed every handbook question. Try a fresh mixed test.':'Next by paper frequency · '+esc(gk.units[next].title)+' ('+gk.guide[next].shifts+' of 9 shifts)'}</p>
-  </div><div class="gkLine">${action('10–13 plan','setStage(0)','solid')+action('Handbook','select(4)')+action('Current affairs','news()')}</div></section>`
+  </div><div class="gkLine">${action('10–13 plan','setStage(0)','solid')+action('Handbook','select(4)')+action('Current affairs','news()')+(gk.clarified.length?action('New tables · '+gk.sets.filter(t=>t.added).length,'news("added")')+action('Clarified questions · '+gk.clarified.length,'clarify()'):'')}</div></section>`
  }
- function news(){scopeGuide='news';areaGuide=-1;findGuide='';turn(-1)}
+ function news(scope='news'){scopeGuide=scope;areaGuide=-1;findGuide='';turn(-1)}
  function turn(i,s=0){
   leave();tab=4;chapter=i;focusSet=s;masked=false;
   if(i>=0&&s<0){
@@ -65,7 +65,7 @@ const GKDesk=(()=>{
    const u=gk.units[i],c=gk.guide[i];
    if(areaGuide>=0&&areaGuide!==u.topic)return null;
    if(scopeGuide[0]==='s'&&!db.gk.stages[+scopeGuide[1]].includes(i))return null;
-   const blocks=c.sets.filter(t=>(scopeGuide!=='news'||newsSet(t))&&
+   const blocks=c.sets.filter(t=>(scopeGuide!=='added'||t.added)&&(scopeGuide!=='news'||newsSet(t))&&
     (!term||[u.title,gk.groups[u.topic].title,c.h,t.title,t.rule,t.label,...t.rows.flat()].join(' ').toLowerCase().includes(term)));
    const keys=blocks.flatMap(t=>t.keys);
    return keys.length?{i,u,c,blocks,keys}:null
@@ -102,19 +102,25 @@ const GKDesk=(()=>{
  }
  function handbook(){
   if(chapter>=0)return chapterView();
-  return `<section class="panel g9Book"><div class="gkLine"><h2>${scopeGuide==='news'?'Current affairs & dated facts':'GK handbook'}</h2>
+  return `<section class="panel g9Book"><div class="gkLine"><h2>${scopeGuide==='news'?'Current affairs & dated facts':scopeGuide==='added'?'New study tables':'GK handbook'}</h2>
   ${action('Clear filters','select(4)','quiet')}</div>
   <p>${scopeGuide==='news'?'These tables include events and figures from 2024–27, including announced plans. Each event belongs to its stated year. This is a selected offline collection, with updates through December 2026.':'Sorted by the number of past shifts that tested each lesson. The tables also teach related material beyond the paper. A shift count describes the whole lesson, not each new fact.'}</p>
   ${pathPanel()}<div class="g9Filters">
   <input type="search" aria-label="Find in handbook" value="${esc(findGuide)}" placeholder="Find a person, event, place or term" oninput="GKDesk.guideFilter('q',this.value)">
   <select aria-label="Handbook subject" onchange="GKDesk.guideFilter('topic',this.value)">
   <option value="-1">All subjects</option>${gk.groups.map((t,i)=>`<option value="${i}" ${i===areaGuide?'selected':''}>${title(i)}</option>`).join('')}</select>
-  <select aria-label="Handbook coverage" onchange="GKDesk.guideFilter('scope',this.value)"><option value="all">All tables</option><option value="news" ${scopeGuide==='news'?'selected':''}>Current affairs &amp; dates</option>${db.gk.stages.map((v,i)=>'<option value="s'+i+'" '+(scopeGuide==='s'+i?'selected':'')+'>Stage '+(i+1)+' · '+v.length+' lessons</option>').join('')}</select>
+  <select aria-label="Handbook coverage" onchange="GKDesk.guideFilter('scope',this.value)"><option value="all">All tables</option>${gk.clarified.length?'<option value="added" '+(scopeGuide==='added'?'selected':'')+'>New tables</option>':''}<option value="news" ${scopeGuide==='news'?'selected':''}>Current affairs &amp; dates</option>${db.gk.stages.map((v,i)=>'<option value="s'+i+'" '+(scopeGuide==='s'+i?'selected':'')+'>Stage '+(i+1)+' · '+v.length+' lessons</option>').join('')}</select>
   </div><div id="g9List">${indexGuide()}</div></section>`
+ }
+ function shownTables(c){
+  if(scopeGuide!=='added')return c.sets;
+  const group=collection().find(row=>row.c===c);
+  return group&&group.blocks.includes(c.sets[focusSet])?group.blocks:c.sets
  }
  function quickSet(n){
   const c=gk.guide[chapter],t=c.sets[focusSet];
-  const list=n===0?t.keys:n===1?gk.batch(profile(),interleave(c.sets)):n===2?gk.units[chapter].ids:c.keys.filter(k=>gk.cards[k].kind==='pair');
+  const tables=shownTables(c);
+  const list=n===0?t.keys:n===1?gk.batch(profile(),interleave(tables)):n===2?gk.units[chapter].ids:tables.map(t=>t.keys.at(-1));
   start(list,0,n===0?t.label:gk.units[chapter].title)
  }
  function flipCell(el){
@@ -132,8 +138,9 @@ const GKDesk=(()=>{
   ${masked?'<p>Read each clue first. Reveal one answer at a time. Self-checks leave your review schedule unchanged.</p>':'<p class="g9Rule">'+esc(t.rule)+'</p>'}
   <div class="g9Grid"><div><b>${esc(t.title)}</b><b>Key clue</b></div>${rows.map(([a,b])=>
    '<div>'+(masked?btn('Reveal','GKDesk.flipCell(this)','','aria-expanded="false" data-answer="'+esc(a)+'"'):'<strong>'+esc(a)+'</strong>')+'<span>'+esc(b)+'</span></div>').join('')}</div>
+  ${!masked&&t.links?.length?referenceLinks(t.links):''}
   <div class="gkLine g9Bottom">${action('Practise table · '+t.keys.length,'quickSet(0)','solid')+
-  action('Pairs only · '+c.sets.length,'quickSet(3)')+action('Lesson mix · 10','quickSet(1)')}</div>`
+  action('Pairs only · '+shownTables(c).length,'quickSet(3)')+action('Lesson mix · '+Math.min(10,shownTables(c).flatMap(t=>t.keys).length),'quickSet(1)')}</div>`
  }
  const refsOf=c=>c.refs.length?`<details class="g9Refs"><summary>Lesson sources &amp; further reading · ${c.refs.length}</summary>
   <p>All study material works offline. Links open the external reference.</p>
@@ -141,19 +148,20 @@ const GKDesk=(()=>{
  function chapterView(){
   const i=chapter,c=gk.guide[i],u=gk.units[i];
   const rows=collection(),ix=rows.findIndex(x=>x.i===i);
-  const next=ix<0?null:rows[ix+1],last=focusSet===c.sets.length-1;
+  const tables=shownTables(c),at=tables.indexOf(c.sets[focusSet]),keys=tables.flatMap(t=>t.keys);
+  const next=ix<0?null:rows[ix+1],last=at===tables.length-1;
   return `<section class="panel g9Page">
   <div class="gkLine">${action('‹ Handbook','turn(-1)','quiet')}<small>${title(u.topic)} · ${u.ids.length} PYQs in ${c.shifts} shifts</small></div>
   <h2>${esc(u.title)}</h2><p>${esc(u.text)}</p>
   <div class="gkCue" lang="hi">${esc(c.h)}</div>
-  <div class="gkLine g9Bottom"><small>${cover(c.keys)} reviewed · ${mastery(c.keys)} retained</small>
+  <div class="gkLine g9Bottom"><small>${cover(keys)} reviewed · ${mastery(keys)} retained</small>
   ${action('Original PYQs · '+u.ids.length,'quickSet(2)','quiet')+action('Checkpoint','sprint('+i+')')}</div>
-  <div class="g9Chooser">${c.sets.map((t,j)=>action((j+1)+' · '+esc(t.label),'turn('+i+','+j+')',j===focusSet?'solid':'','aria-pressed="'+(j===focusSet)+'"')).join('')}</div>
+  <div class="g9Chooser">${tables.map((t,j)=>action((j+1)+' · '+esc(t.label),'turn('+i+','+c.sets.indexOf(t)+')',j===at?'solid':'','aria-pressed="'+(j===at)+'"')).join('')}</div>
   <div id="g9Body">${studyTable()}</div>
   ${refsOf(c)}
-  <div class="gkLine g9Bottom">${action('‹ Previous','turn('+i+','+(focusSet-1)+')','',enabled(focusSet))}
-   <small>Table ${focusSet+1} / ${c.sets.length}</small>
-   ${last?(next==null?action('All lessons','turn(-1)'):action('Next lesson ›','turn('+next.i+','+next.c.sets.indexOf(next.blocks[0])+')')):action('Next table ›','turn('+i+','+(focusSet+1)+')')}</div>
+  <div class="gkLine g9Bottom">${action('‹ Previous','turn('+i+','+c.sets.indexOf(tables[at-1])+')','',enabled(at))}
+   <small>Table ${at+1} / ${tables.length}</small>
+   ${last?(next==null?action('All lessons','turn(-1)'):action('Next lesson ›','turn('+next.i+','+next.c.sets.indexOf(next.blocks[0])+')')):action('Next table ›','turn('+i+','+c.sets.indexOf(tables[at+1])+')')}</div>
   </section>`
  }
  function compare(q){
@@ -206,14 +214,23 @@ const GKDesk=(()=>{
  const total=t=>t.ms.reduce((a,b)=>a+b,0);
  const testScore=t=>gk.result(t).net;
  const markText=q=>'ABCD'[q.key]+' · '+esc(q.o[q.key]);
+ function referenceLinks(links){
+  return '<div class="gkLinks"><small>Further reading</small>'+links.map((url,i)=>'<a href="'+esc(url)+'" target="_blank" rel="noreferrer noopener">'+(links.length>1?(i+1)+' · ':'')+esc(new URL(url).hostname.replace(/^www\./,''))+' ↗</a>').join('')+'</div>'
+ }
+ function clarify(id){
+  const keys=id?['R'+id]:gk.clarified;
+  start(keys,Math.max(0,keys.findIndex(k=>!profile().log[k])),'Clarified practice')
+ }
  function explain(id,withAnswer=true){
   const q=gk.cards[id],links=q.links||[];
   return `<div class="gkExplain" lang="en">
   ${q.note?'<div class="gkCaution"><b>Source check · excluded from GK scoring</b>'+esc(q.note)+'</div>':''}
   ${withAnswer?'<small>'+(q.note?'Marked in the supplied PDF':q.r?'PYQ answer · PDF key':'Practice answer')+'</small><strong>'+markText(q)+'</strong>':''}
   <p>${esc(q.why)}</p>${compare(q)}
+  ${q.fromPYQ?'<p>Practice version of '+esc(gk.cards[q.fromPYQ].r.shift)+' · Q'+gk.cards[q.fromPYQ].r.num+'. The original remains unscored.</p>':''}
+  ${q.note&&gk.cards['R'+id]&&deck?.mode==='study'&&deck.keys[deck.pos]===id?action('Try the clarified question','clarify("'+id+'")','solid'):''}
   ${q.cue?'<div class="gkCue" lang="hi"><b>याद रखो</b> '+esc(q.cue)+'</div>':''}
-  ${links.length?'<div class="gkLinks"><small>Further reading</small>'+links.map(url=>'<a href="'+esc(url)+'" target="_blank" rel="noreferrer noopener">'+esc(new URL(url).hostname.replace(/^www\./,''))+' ↗</a>').join('')+'</div>':''}
+  ${links.length?referenceLinks(links):''}
   </div>`
  }
  function leave(){
@@ -291,16 +308,16 @@ const GKDesk=(()=>{
   return `<section class="panel gkBank">
    <div class="gkLine"><h2>Study questions</h2>${action('Reset filters','browse()','quiet')}</div>
    <div class="gkFilters"><input type="search" aria-label="Search GK" placeholder="Search questions, concepts or ID" value="${esc(query)}" oninput="GKDesk.filterBy('q',this.value)">
-   ${dropdown('Questions','mode',guideOn()?{...filters,recall:'Handbook recall',pair:'Match pairs',dated:'Current & dated',solid:'Retained'}:filters,filter)}
+   ${dropdown('Questions','mode',guideOn()?{...filters,...(gk.clarified.length?{clarified:'Clarified practice',added:'New handbook questions'}:{}),recall:'Handbook recall',pair:'Match pairs',dated:'Current & dated',solid:'Retained'}:filters,filter)}
    ${dropdown('Topic','topic',Object.fromEntries([['*','All topics'],...gk.groups.map((t,i)=>['g'+i,t.title])]),area<0?'*':'g'+area)}
    ${dropdown('Shift','shift',Object.fromEntries([['','All shifts'],...gk.shifts.map(s=>[s,s])]),shift)}</div>
    <div id="gkList"></div></section>`
  }
  function filterBy(k,v){
   if(k==='q')query=v;
-  if(k==='mode'){filter=v;if(['extra','recall','pair','dated'].includes(v)){shift='';$('#page select[aria-label=Shift]').value=''}}
+  if(k==='mode'){filter=v;if(['extra','recall','pair','dated','added','clarified'].includes(v)){shift='';$('#page select[aria-label=Shift]').value=''}}
   if(k==='topic')area=v==='*'?-1:+v.slice(1);
-  if(k==='shift'){shift=v;if(shift&&['extra','recall','pair','dated'].includes(filter)){filter='pyq';$('#page select[aria-label=Questions]').value=filter}}
+  if(k==='shift'){shift=v;if(shift&&['extra','recall','pair','dated','added','clarified'].includes(filter)){filter='pyq';$('#page select[aria-label=Questions]').value=filter}}
   list(0)
  }
  function matches(){
@@ -504,7 +521,8 @@ const GKDesk=(()=>{
    <div class="gkLine"><small>${testing?'General Awareness · Q'+(pos+1):title(q.topic)+' · '+source}</small>
    ${testing?'':action(pinIcon(g.stars[k])+(g.stars[k]?'Saved':'Save'),'star()','quiet','aria-pressed="'+!!g.stars[k]+'"')}</div>
    ${testing?'':'<h3>'+esc(u.title)+'</h3>'}
-   ${!open&&q.note?'<div class="gkCaution">Unscored · See the source note after you reveal the answer.</div>':''}
+   ${!open&&q.fromPYQ?'<p>Rewritten to remove ambiguity. This answer counts only towards your GK practice.</p>':''}
+  ${!open&&q.note?'<div class="gkCaution">Unscored · See the source note after you reveal the answer.</div>':''}
    <div class="gkStem">${mathText(joinPaperLines(q.s))}</div>${opts}${feedback}
    <div class="gkLine gkSteps">${action('‹ Prev','jump('+(pos-1)+')','',enabled(pos))+edit+advance}</div>
    ${testing?'':`<details class="gkNote" ${g.notes[k]?'open':''}><summary>My note</summary><textarea aria-label="My note" placeholder="Add a memory cue or correction" maxlength="500" oninput="GKDesk.note(this.value)">${esc(g.notes[k]||'')}</textarea></details>`}
@@ -512,5 +530,5 @@ const GKDesk=(()=>{
   if(move)window.scrollTo(0,0);
   resume()
  }
- return {setStage,sprint,turn,guideFilter,quickGuide,news,quickSet,flipCell,hideTerms,focusDue,bySubject,home,leave,select,explain,subject,daily,test,queue,browse,lesson,filterBy,list,read,report,reviewTest,back,pick,check,retry,jump,submit,finish,star,note}
+ return {clarify,setStage,sprint,turn,guideFilter,quickGuide,news,quickSet,flipCell,hideTerms,focusDue,bySubject,home,leave,select,explain,subject,daily,test,queue,browse,lesson,filterBy,list,read,report,reviewTest,back,pick,check,retry,jump,submit,finish,star,note}
 })();

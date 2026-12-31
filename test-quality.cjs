@@ -104,7 +104,7 @@ if(data.release>=3){
     const q=engine.keys[ref];
     assert.ok(!used.has(q.id));used.add(q.id);
     assert.equal(q.j,j);
-    assert.equal(Math.floor((Number(ref.replace(/^(?:v[56]-)+/,'').split('-')[0])-30)/5),l);
+    assert.equal(Math.floor((Number(ref.replace(/^(?:v(?:[56]|91)-)+/,'').split('-')[0])-30)/5),l);
     seen.push(ref);
    }
   }

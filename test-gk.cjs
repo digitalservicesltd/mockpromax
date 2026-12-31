@@ -7,7 +7,7 @@ const engine=require('./core.js')(db),desk=engine.gk;
 const {groups,units,cards,all,ids,extra,shifts}=desk;
 const copy=o=>JSON.parse(JSON.stringify(o));
 assert.ok(['MP8','MP9'].includes(db.version));
-const total=db.gk.guide?1471:215;
+const total=db.revision?2022:db.gk.guide?1471:215;
 assert.equal(ids.length,180);
 assert.equal(units.length,35);
 assert.equal(extra.length,35);
@@ -30,6 +30,9 @@ for(const k of all){
   assert.ok(q.cue.trim()&&u.ids.includes(k));
   assert.equal(q.r.topic,groups[q.topic].title);
   assert.equal(q.key+1,q.r.key)
+ }else if(q.fromPYQ){
+  assert.ok(cards[q.fromPYQ].note&&q.s!==cards[q.fromPYQ].s);
+  assert.equal(k,'R'+q.fromPYQ);
  }else if(!q.kind)assert.equal(k,u.bonus);
  for(const url of q.links||[])assert.equal(new URL(url).protocol,'https:')
 }
@@ -108,10 +111,10 @@ if(db.gk.guide){
  const {guide,recall,pairs,expanded,sets,route}=desk;
  assert.equal(guide.length,35);
  assert.equal(new Set(route).size,35);
- assert.equal(recall.length,1087);
- assert.equal(pairs.length,169);
- assert.equal(sets.length,169);
- assert.equal(expanded.length,1256);
+ assert.equal(recall.length,db.revision?1553:1087);
+ assert.equal(pairs.length,db.revision?238:169);
+ assert.equal(sets.length,db.revision?238:169);
+ assert.equal(expanded.length,db.revision?1791:1256);
  assert.equal(desk.subset(g,'extra').length,35);
  assert.ok(desk.subset(g,'dated').length>100);
  for(const [i,chapter] of guide.entries()){
@@ -165,4 +168,40 @@ if(db.gk.guide){
  assert.equal(temp.history.length,0);
  assert.ok(!JSON.stringify(temp).includes(cards[recall[0]].s));
  console.log('Passed all handbook clues, pair keys, study stages, V8 records and 25 mixed tests.')
+}
+if(db.revision===1){
+ const added=desk.subset(profile.gk,'added'),rewritten=desk.subset(profile.gk,'clarified');
+ assert.equal(added.length,535);
+ assert.equal(rewritten.length,16);
+ assert.equal(desk.sets.filter(t=>t.added).length,69);
+ for(const id of ids.concat(added,rewritten))assert.ok(cards[id].links?.length);
+ const sample=engine.clean();
+ for(const id of rewritten){
+  const q=cards[id],orig=cards[q.fromPYQ];
+  assert.ok(orig.note && q.cue!==orig.cue && !q.note);
+  desk.record(sample.gk,orig.id,orig.key,500,now);
+  desk.record(sample.gk,id,q.key,500,now);
+  assert.equal(sample.gk.log[orig.id].n,0);
+  assert.equal(sample.gk.log[id].ok,1);
+ }
+ assert.deepEqual(engine.validate(copy(sample)),sample);
+ assert.equal(Object.keys(db.archive91).length,438);
+ const earlier=engine.clean();
+ for(const p of Object.values(engine.catalog)){
+  const attempt=engine.begin(p,120,true,false,now);
+  delete attempt.revision;
+  attempt.refs=attempt.refs.map(k=>k.replace(/^v91-/,''));
+  for(const [i,ref] of attempt.refs.entries()){
+   const original=db.archive91[ref];
+   if(original){
+    const item=engine.item(attempt,i);
+    assert.ok(item.archived);
+    assert.deepEqual([item.id,item.s,item.o,item.k],[original.id,original.s,original.o,original.k]);
+    assert.notEqual(item.id,engine.keys[p.refs[i]].id);
+   }
+  }
+  earlier.active[p.id]=attempt;
+ }
+ assert.deepEqual(engine.validate(copy(earlier)),earlier);
+ console.log('Passed V9.1 practice filters, citations, archive and V9 active attempt imports.')
 }
